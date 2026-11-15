@@ -42,6 +42,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("dunst",     "dunst.tera"),
     tpl!("dwl",       "dwl.tera"),
     tpl!("conky",     "conky.tera"),
+    tpl!("rainmeter", "rainmeter.tera"),
     tpl!("fastfetch", "fastfetch.tera"),
     tpl!("fish",      "fish.tera"),
     tpl!("fuzzel",    "fuzzel.tera"),
@@ -374,6 +375,7 @@ pub static MODULES: &[Module] = &[
     module!("niri",        plan_niri,        docs::NIRI),
     module!("qt", ["qt5ct", "qt6ct"], plan_qt, docs::QT),
     module!("qutebrowser", plan_qutebrowser, docs::QUTEBROWSER),
+    module!("rainmeter",   plan_rainmeter,   docs::RAINMETER),
     module!("satty",       plan_satty,       docs::SATTY),
     module!("swaylock",    plan_swaylock,    docs::SWAYLOCK),
     module!("tty", ["console", "vt"], plan_tty, docs::TTY, Some(&crate::setup::TTY)),
@@ -793,6 +795,60 @@ fn plan_conky(c: &Ctx, p: &mut Plan) -> Result<()> {
     // it re-executes the config, picking the new table up.
     p.reload("pkill -USR1 -x conky");
     Ok(())
+}
+
+fn plan_rainmeter(c: &Ctx, p: &mut Plan) -> Result<()> {
+    // The same home-relative spot on every platform, like conky's, so a skin
+    // can @Include it by one path: %USERPROFILE%\.config\rainmeter\coat.inc.
+    c.render_to(p, "rainmeter", ".config/rainmeter/coat.inc")?;
+    // Skins only read an @Include on refresh. Done here rather than as a
+    // `reload`, because those go through `sh`, which a Windows box may lack.
+    p.after.push(Box::new(|changed| {
+        if changed {
+            refresh_rainmeter();
+        }
+        Ok(())
+    }));
+    Ok(())
+}
+
+/// `Rainmeter.exe !Refresh *`, but only into a Rainmeter that is already
+/// running: a bang sent to the exe STARTS it when it is not, and theming should
+/// never launch an app.
+fn refresh_rainmeter() {
+    #[cfg(windows)]
+    {
+        use std::process::{Command, Stdio};
+        let running = Command::new("tasklist")
+            .args(["/FI", "IMAGENAME eq Rainmeter.exe", "/NH"])
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase().contains("rainmeter.exe"))
+            .unwrap_or(false);
+        if !running {
+            return;
+        }
+        let exe = std::env::var_os("PATH")
+            .and_then(|p| {
+                std::env::split_paths(&p)
+                    .map(|d| d.join("Rainmeter.exe"))
+                    .find(|f| f.is_file())
+            })
+            .or_else(|| {
+                std::env::var_os("ProgramFiles")
+                    .map(|p| PathBuf::from(p).join(r"Rainmeter\Rainmeter.exe"))
+                    .filter(|f| f.is_file())
+            });
+        if let Some(exe) = exe {
+            let _ = Command::new(exe)
+                .args(["!Refresh", "*"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn();
+        }
+    }
 }
 
 fn plan_micro(c: &Ctx, p: &mut Plan) -> Result<()> {
@@ -1542,6 +1598,26 @@ Colours are bare hex, no leading '#'; conky rejects the '#' form.
 coat sends SIGUSR1 after writing, which is conky's reload signal.
 "##;
 
+    pub const RAINMETER: &str = r##"
+coat writes ~/.config/rainmeter/coat.inc, a [Variables] section.
+
+Include it in a skin's [Variables], after the skin's own fallbacks:
+
+  [Variables]
+  base05=D0D0D0
+  @Include=%USERPROFILE%\.config\rainmeter\coat.inc
+
+Then use the slots anywhere a colour or font goes:
+
+  FontColor=#base05#
+  FontFace=#Font#
+  FontSize=#SizeDesktop#
+
+Colours are bare RRGGBB; append two hex digits for alpha (#base00#C0).
+Alpha is opacity.desktop as 0-255. coat runs `Rainmeter.exe !Refresh *`
+after writing, only if Rainmeter is already running.
+"##;
+
     pub const DUNST: &str = r##"
 Writes the drop-in ~/.config/dunst/dunstrc.d/50-coat.conf
 (colours + font) and runs `dunstctl reload`. Your dunstrc —
@@ -1892,6 +1968,7 @@ mod tests {
         assert!(!qb.contains("transparent = True"));
         assert!(qb.contains(&format!("c.colors.tabs.bar.bg = '#{}'", s.base00)));
         assert!(render("conky", &clear).contains("argb    = 255,"));
+        assert!(render("rainmeter", &clear).contains("Alpha=255"));
     }
 
     #[test]

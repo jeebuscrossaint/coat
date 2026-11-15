@@ -1075,6 +1075,18 @@ fn apply_elevated(_scheme: &Scheme, _dark: bool, _elevate: bool) -> Result<Outco
     Ok(Outcome::Done)
 }
 
+fn rainmeter_installed() -> bool {
+    let home = dirs_home();
+    std::env::var_os("ProgramFiles")
+        .map(|p| PathBuf::from(p).join(r"Rainmeter\Rainmeter.exe").is_file())
+        .unwrap_or(false)
+        || home.is_some_and(|h| h.join(r"scoop\apps\rainmeter").is_dir())
+}
+
+fn dirs_home() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE").map(PathBuf::from)
+}
+
 /// Apply all Windows platform defaults for a given scheme.
 ///
 /// `elevate` triggers a UAC prompt for the logon-screen and HKLM keys; without
@@ -1101,6 +1113,21 @@ pub fn apply_all(scheme: &Scheme, config: &CoatConfig, elevate: bool) -> Result<
     step("VSCode", || if wants("vscode") { apply_vscode(scheme, config) } else { off() });
     step("Discord (Vencord/BetterDiscord)", || {
         if wants("vesktop") { apply_discord(scheme, config) } else { off() }
+    });
+    // Only when it is installed, or asked for by name: an empty `enabled` means
+    // "everything coat can find", and a coat.inc no skin reads is not found.
+    let rainmeter = (config.enabled.iter().any(|e| e == "rainmeter"))
+        || (config.enabled.is_empty() && rainmeter_installed());
+    step("Rainmeter", || {
+        if !rainmeter {
+            return off();
+        }
+        let name = ["rainmeter".to_string()];
+        let (_, result) = crate::apply::apply_all(&name, scheme, config, Default::default())
+            .into_iter()
+            .next()
+            .context("rainmeter: no result")?;
+        result.map(|_| Outcome::Done)
     });
     step("Explorer restart", || {
         restart_explorer();
