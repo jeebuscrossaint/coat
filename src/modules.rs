@@ -65,6 +65,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("vesktop",   "vesktop.tera"),
     tpl!("xresources","xresources.tera"),
     tpl!("zathura",   "zathura.tera"),
+    tpl!("zed",       "zed.tera"),
 ];
 
 // ── Tera setup ─────────────────────────────────────────────────────────────
@@ -383,6 +384,7 @@ pub static MODULES: &[Module] = &[
     module!("vscode",      plan_vscode,      docs::VSCODE),
     module!("xresources",  plan_xresources,  docs::XRESOURCES),
     module!("zathura",     plan_zathura,     docs::ZATHURA),
+    module!("zed",         plan_zed,         docs::ZED),
 ];
 
 /// The module `name` names, by its own name or an alias.
@@ -1130,6 +1132,11 @@ fn plan_xresources(c: &Ctx, p: &mut Plan) -> Result<()> {
     let main = c.path(".Xresources");
     p.include(main.clone(), format!("#include \"{}\"", dest.display()), ("!", ""));
     p.reload(format!("xrdb -merge {}", main.display()));
+    Ok(())
+}
+
+fn plan_zed(c: &Ctx, p: &mut Plan) -> Result<()> {
+    c.render_to(p, "zed", ".config/zed/themes/coat.json")?;
     Ok(())
 }
 
@@ -1883,6 +1890,18 @@ to ~/.config/zathura/zathurarc on first apply. Bindings and
 behaviour settings stay yours.
 
 Open documents recolour in place over D-Bus.
+"##;
+
+    pub const ZED: &str = r##"
+Writes ~/.config/zed/themes/coat.json, a theme family named "coat".
+Select it in ~/.config/zed/settings.json:
+
+  "theme": { "mode": "system", "light": "coat", "dark": "coat" }
+
+Zed watches its themes directory, so a running instance recolours on
+apply. Colours and opacity only: fonts live in settings.json, which a
+theme cannot set. opacity.applications under 1.0 switches the window
+to "blurred" and gives the backgrounds that alpha.
 "##;
 }
 

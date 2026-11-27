@@ -1,0 +1,188 @@
+{#- Zed theme family, selected with "theme": "coat" in settings.json.
+    Chrome is built from base00/base03/base05 plus alpha overlays of base05,
+    so hover/selection/borders stay visible under schemes whose base01/02/04
+    are saturated colours instead of a ramp. -#}
+{%- if opacity_applications < 1.0 -%}
+  {%- set a = opacity_applications_hex -%}
+  {%- set appearance = "blurred" -%}
+{%- else -%}
+  {%- set a = "" -%}
+  {%- set appearance = "opaque" -%}
+{%- endif -%}
+{
+  "$schema": "https://zed.dev/schema/themes/v0.2.0.json",
+  "name": "coat",
+  "author": "coat ({{ scheme_name }} by {{ scheme_author }})",
+  "themes": [
+    {
+      "name": "coat",
+      "appearance": "{% if is_dark %}dark{% else %}light{% endif %}",
+      "style": {
+        "background.appearance": "{{ appearance }}",
+        "accents": ["#{{ base0D }}", "#{{ base0E }}", "#{{ base0C }}", "#{{ base0B }}", "#{{ base0A }}", "#{{ base09 }}", "#{{ base08 }}"],
+
+        "background": "#{{ base00 }}{{ a }}",
+        "surface.background": "#{{ base00 }}{{ a }}",
+        "elevated_surface.background": "#{{ base00 }}",
+        "panel.background": "#{{ base00 }}{{ a }}",
+        "status_bar.background": "#{{ base00 }}{{ a }}",
+        "title_bar.background": "#{{ base00 }}{{ a }}",
+        "title_bar.inactive_background": "#{{ base00 }}{{ a }}",
+        "toolbar.background": "#{{ base00 }}{{ a }}",
+        "tab_bar.background": "#{{ base00 }}{{ a }}",
+        "tab.inactive_background": "#{{ base00 }}{{ a }}",
+        "tab.active_background": "#{{ base05 }}14",
+        "drop_target.background": "#{{ base0D }}33",
+
+        "border": "#{{ base05 }}26",
+        "border.variant": "#{{ base05 }}14",
+        "border.focused": "#{{ base0D }}",
+        "border.selected": "#{{ base0D }}",
+        "border.transparent": "#00000000",
+        "border.disabled": "#{{ base05 }}14",
+        "pane.focused_border": "#{{ base0D }}",
+        "pane_group.border": "#{{ base05 }}26",
+        "panel.focused_border": "#{{ base0D }}",
+        "panel.indent_guide": "#{{ base05 }}1a",
+        "panel.indent_guide_active": "#{{ base05 }}40",
+        "panel.indent_guide_hover": "#{{ base05 }}40",
+
+        "element.background": "#{{ base05 }}0d",
+        "element.hover": "#{{ base05 }}1a",
+        "element.active": "#{{ base05 }}26",
+        "element.selected": "#{{ base05 }}26",
+        "element.disabled": "#{{ base05 }}0d",
+        "ghost_element.background": "#00000000",
+        "ghost_element.hover": "#{{ base05 }}1a",
+        "ghost_element.active": "#{{ base05 }}26",
+        "ghost_element.selected": "#{{ base05 }}26",
+        "ghost_element.disabled": "#00000000",
+
+        "text": "#{{ base05 }}",
+        "text.muted": "#{{ base05 }}a6",
+        "text.placeholder": "#{{ base03 }}",
+        "text.disabled": "#{{ base03 }}",
+        "text.accent": "#{{ base0D }}",
+        "icon": "#{{ base05 }}",
+        "icon.muted": "#{{ base05 }}a6",
+        "icon.placeholder": "#{{ base03 }}",
+        "icon.disabled": "#{{ base03 }}",
+        "icon.accent": "#{{ base0D }}",
+        "link_text.hover": "#{{ base0C }}",
+
+        "scrollbar.thumb.background": "#{{ base05 }}26",
+        "scrollbar.thumb.hover_background": "#{{ base05 }}40",
+        "scrollbar.thumb.border": "#00000000",
+        "scrollbar.track.background": "#00000000",
+        "scrollbar.track.border": "#00000000",
+        "search.match_background": "#{{ base0A }}4d",
+
+        "editor.background": "#{{ base00 }}{{ a }}",
+        "editor.foreground": "#{{ base05 }}",
+        "editor.gutter.background": "#{{ base00 }}{{ a }}",
+        "editor.subheader.background": "#{{ base05 }}0d",
+        "editor.active_line.background": "#{{ base05 }}0d",
+        "editor.highlighted_line.background": "#{{ base05 }}1a",
+        "editor.line_number": "#{{ base03 }}",
+        "editor.active_line_number": "#{{ base05 }}",
+        "editor.invisible": "#{{ base03 }}",
+        "editor.wrap_guide": "#{{ base05 }}14",
+        "editor.active_wrap_guide": "#{{ base05 }}26",
+        "editor.indent_guide": "#{{ base05 }}14",
+        "editor.indent_guide_active": "#{{ base05 }}33",
+        "editor.document_highlight.read_background": "#{{ base05 }}1a",
+        "editor.document_highlight.write_background": "#{{ base05 }}26",
+        "editor.document_highlight.bracket_background": "#{{ base05 }}26",
+
+        "terminal.background": "#{{ base00 }}{{ a }}",
+        "terminal.foreground": "#{{ base05 }}",
+        "terminal.bright_foreground": "#{{ base07 }}",
+        "terminal.dim_foreground": "#{{ base03 }}",
+        "terminal.ansi.background": "#{{ base00 }}{{ a }}",
+        "terminal.ansi.black": "#{{ base00 }}",
+        "terminal.ansi.red": "#{{ base08 }}",
+        "terminal.ansi.green": "#{{ base0B }}",
+        "terminal.ansi.yellow": "#{{ base0A }}",
+        "terminal.ansi.blue": "#{{ base0D }}",
+        "terminal.ansi.magenta": "#{{ base0E }}",
+        "terminal.ansi.cyan": "#{{ base0C }}",
+        "terminal.ansi.white": "#{{ base05 }}",
+        "terminal.ansi.bright_black": "#{{ base03 }}",
+        "terminal.ansi.bright_red": "#{{ base08 }}",
+        "terminal.ansi.bright_green": "#{{ base0B }}",
+        "terminal.ansi.bright_yellow": "#{{ base0A }}",
+        "terminal.ansi.bright_blue": "#{{ base0D }}",
+        "terminal.ansi.bright_magenta": "#{{ base0E }}",
+        "terminal.ansi.bright_cyan": "#{{ base0C }}",
+        "terminal.ansi.bright_white": "#{{ base07 }}",
+        "terminal.ansi.dim_black": "#{{ base00 }}",
+        "terminal.ansi.dim_red": "#{{ base08 }}99",
+        "terminal.ansi.dim_green": "#{{ base0B }}99",
+        "terminal.ansi.dim_yellow": "#{{ base0A }}99",
+        "terminal.ansi.dim_blue": "#{{ base0D }}99",
+        "terminal.ansi.dim_magenta": "#{{ base0E }}99",
+        "terminal.ansi.dim_cyan": "#{{ base0C }}99",
+        "terminal.ansi.dim_white": "#{{ base05 }}99",
+
+{%- set names = ["error", "warning", "info", "hint", "success", "created", "deleted",
+                  "modified", "renamed", "conflict", "ignored", "hidden", "predictive", "unreachable"] %}
+{%- set colors = [base08, base0A, base0D, base03, base0B, base0B, base08,
+                   base0A, base0C, base09, base03, base03, base03, base03] %}
+{%- for n in names %}
+{%- set c = colors | nth(n=loop.index0) %}
+        "{{ n }}": "#{{ c }}",
+        "{{ n }}.background": "#{{ c }}1a",
+        "{{ n }}.border": "#{{ c }}",
+{%- endfor %}
+
+        "players": [
+{%- for c in [base0D, base08, base0B, base0E, base09, base0C, base0A, base0F] %}
+          { "cursor": "#{{ c }}", "background": "#{{ c }}", "selection": "#{{ c }}3d" }{% if not loop.last %},{% endif %}
+{%- endfor %}
+        ],
+
+        "syntax": {
+          "attribute": { "color": "#{{ base0A }}" },
+          "boolean": { "color": "#{{ base09 }}" },
+          "comment": { "color": "#{{ base03 }}", "font_style": "italic" },
+          "comment.doc": { "color": "#{{ base03 }}", "font_style": "italic" },
+          "constant": { "color": "#{{ base09 }}" },
+          "constructor": { "color": "#{{ base0D }}" },
+          "embedded": { "color": "#{{ base05 }}" },
+          "emphasis": { "color": "#{{ base0D }}", "font_style": "italic" },
+          "emphasis.strong": { "color": "#{{ base09 }}", "font_weight": 700 },
+          "enum": { "color": "#{{ base0A }}" },
+          "function": { "color": "#{{ base0D }}" },
+          "hint": { "color": "#{{ base03 }}" },
+          "keyword": { "color": "#{{ base0E }}", "font_weight": 700 },
+          "label": { "color": "#{{ base0A }}" },
+          "link_text": { "color": "#{{ base0C }}" },
+          "link_uri": { "color": "#{{ base0C }}", "font_style": "italic" },
+          "number": { "color": "#{{ base09 }}" },
+          "operator": { "color": "#{{ base05 }}" },
+          "predictive": { "color": "#{{ base03 }}", "font_style": "italic" },
+          "preproc": { "color": "#{{ base0F }}" },
+          "primary": { "color": "#{{ base05 }}" },
+          "property": { "color": "#{{ base08 }}" },
+          "punctuation": { "color": "#{{ base05 }}" },
+          "punctuation.bracket": { "color": "#{{ base05 }}" },
+          "punctuation.delimiter": { "color": "#{{ base05 }}" },
+          "punctuation.list_marker": { "color": "#{{ base08 }}" },
+          "punctuation.special": { "color": "#{{ base0F }}" },
+          "string": { "color": "#{{ base0B }}" },
+          "string.escape": { "color": "#{{ base0C }}" },
+          "string.regex": { "color": "#{{ base0C }}" },
+          "string.special": { "color": "#{{ base0F }}" },
+          "string.special.symbol": { "color": "#{{ base0B }}" },
+          "tag": { "color": "#{{ base08 }}" },
+          "text.literal": { "color": "#{{ base0B }}" },
+          "title": { "color": "#{{ base0D }}", "font_weight": 700 },
+          "type": { "color": "#{{ base0A }}" },
+          "variable": { "color": "#{{ base05 }}" },
+          "variable.special": { "color": "#{{ base08 }}" },
+          "variant": { "color": "#{{ base0A }}" }
+        }
+      }
+    }
+  ]
+}
