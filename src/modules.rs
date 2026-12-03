@@ -1137,7 +1137,52 @@ fn plan_xresources(c: &Ctx, p: &mut Plan) -> Result<()> {
 
 fn plan_zed(c: &Ctx, p: &mut Plan) -> Result<()> {
     c.render_to(p, "zed", ".config/zed/themes/coat.json")?;
+    let path = c.path(".config/zed/settings.json");
+    if let Some(text) = zed_settings(&c.config, &path)? {
+        p.merged.push((path, text));
+    }
     Ok(())
+}
+
+/// `path`'s settings with coat's fonts merged in, or `None` when they already
+/// hold them. A theme cannot carry fonts, so they go here. Zed sizes are
+/// pixels, coat's points. Rewriting drops JSONC comments, so an unchanged
+/// file is left alone rather than rewritten for nothing.
+fn zed_settings(config: &crate::config::CoatConfig, path: &Path) -> Result<Option<String>> {
+    let original = if path.exists() { read_json_settings(path)? } else { serde_json::Map::new() };
+    let mut settings = original.clone();
+
+    let px = |pt: f64| (pt * 4.0 / 3.0 * 100.0).round() / 100.0;
+    let text = px(config.font_size_terminal());
+    let ui = px(config.font_size_desktop());
+    let mono = config.font_monospace();
+    let sans = config.font_sansserif();
+
+    settings.insert("buffer_font_size".to_string(), serde_json::json!(text));
+    settings.insert("ui_font_size".to_string(), serde_json::json!(ui));
+    if !mono.is_empty() {
+        settings.insert("buffer_font_family".to_string(), JsonValue::String(mono.to_string()));
+    }
+    if !sans.is_empty() {
+        settings.insert("ui_font_family".to_string(), JsonValue::String(sans.to_string()));
+    }
+
+    // The terminal falls back to the buffer font, but only where the user has
+    // not set its own; set it so `font.sizes.terminal` always reaches it.
+    let terminal = settings
+        .entry("terminal".to_string())
+        .or_insert_with(|| JsonValue::Object(serde_json::Map::new()));
+    if let JsonValue::Object(t) = terminal {
+        t.insert("font_size".to_string(), serde_json::json!(text));
+        if !mono.is_empty() {
+            t.insert("font_family".to_string(), JsonValue::String(mono.to_string()));
+        }
+    }
+
+    if settings == original {
+        return Ok(None);
+    }
+    serde_json::to_string_pretty(&settings).map(Some).context("Failed to serialize settings.json")
 }
 
 fn plan_zathura(c: &Ctx, p: &mut Plan) -> Result<()> {
@@ -1899,9 +1944,16 @@ Select it in ~/.config/zed/settings.json:
   "theme": { "mode": "system", "light": "coat", "dark": "coat" }
 
 Zed watches its themes directory, so a running instance recolours on
-apply. Colours and opacity only: fonts live in settings.json, which a
-theme cannot set. opacity.applications under 1.0 switches the window
-to "blurred" and gives the backgrounds that alpha.
+apply. opacity.applications under 1.0 switches the window to "blurred"
+and gives the backgrounds that alpha.
+
+A theme cannot set fonts, so coat merges them into settings.json:
+buffer_font_family and terminal.font_family from font.monospace,
+ui_font_family from font.sansserif, buffer_font_size and
+terminal.font_size from font.sizes.terminal, ui_font_size from
+font.sizes.desktop (points converted to Zed's pixels). Other settings
+are kept; comments in settings.json are lost the first time coat
+rewrites it.
 "##;
 }
 
