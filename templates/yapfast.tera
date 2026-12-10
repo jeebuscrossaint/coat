@@ -1,7 +1,9 @@
 {#- Yapfast theme package, installed with `yapfast theme install` and chosen
-    once in Settings → Themes. Colours only: a package has to bundle any font
-    it names, so the font stays Yapfast's own. Every key below is one
-    `yapfast theme check` accepts; a missing one takes the base theme's. -#}
+    once in Settings → Themes. A package has to bundle any font it names, so
+    coat copies the configured fonts into fonts/ and the yapfast_font_* paths
+    point there; an empty one leaves that text in Yapfast's own font. Every key
+    below is one `yapfast theme check` accepts; a missing one takes the base
+    theme's. -#}
 {#- Surfaces next to the page, each pulled toward base00 only when no text
     colour could read on both it and the page: some imported schemes put
     terminal colours in base01..base03 (Tango's base01 is green), and Yapfast
@@ -23,6 +25,15 @@
   "description": "{{ scheme_name }} by {{ scheme_author }}, from coat.",
   "authors": ["coat"],
   "license": "MIT",
+  "type": {
+    "body": { {% if yapfast_font_sans %}"font": "{{ yapfast_font_sans }}", {% endif %}"size": {{ yapfast_body_size }} }{% if yapfast_font_sans %},
+    "small": { "font": "{{ yapfast_font_sans }}" },
+    "time": { "font": "{{ yapfast_font_sans }}" },
+    "labels": { "font": "{{ yapfast_font_sans }}" },
+    "headings": { "font": "{{ yapfast_font_sans_bold }}" },
+    "names": { "font": "{{ yapfast_font_sans_bold }}" }{% endif %},
+    "code": { {% if yapfast_font_mono %}"font": "{{ yapfast_font_mono }}", {% endif %}"size": {{ yapfast_code_size }} }
+  },
   "variants": {
     {% if is_dark %}"dark": {
       "base": "yap",{% else %}"light": {

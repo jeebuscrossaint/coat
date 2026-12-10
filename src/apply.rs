@@ -46,6 +46,10 @@ pub type IniEdit = (String, String, String);
 pub struct Plan {
     /// Files coat owns outright. `coat remove` deletes them.
     pub files: Vec<(PathBuf, String)>,
+    /// (destination, source): files coat owns that are another file's bytes, such
+    /// as a font a theme package has to carry. Copied when they differ; `coat
+    /// remove` deletes the copy.
+    pub copies: Vec<(PathBuf, PathBuf)>,
     /// Somebody else's file, rewritten whole after coat merged its keys in
     /// (VS Code's settings.json). Written when it changed; never deleted.
     pub merged: Vec<(PathBuf, String)>,
@@ -84,15 +88,18 @@ impl Plan {
 
     /// Everything this plan would put on disk or hand to another program
     /// (gsettings takes values through `always`), for telling two plans apart.
+    /// The notes too: a font that wasn't found reaches the user only there.
     #[allow(clippy::type_complexity)]
-    pub fn writes(&self) -> (&[(PathBuf, String)], &[(PathBuf, String)], Vec<(&PathBuf, &String)>, Vec<(&PathBuf, &String)>, &[(PathBuf, Vec<IniEdit>)], &[String]) {
+    pub fn writes(&self) -> (&[(PathBuf, String)], &[(PathBuf, PathBuf)], &[(PathBuf, String)], Vec<(&PathBuf, &String)>, Vec<(&PathBuf, &String)>, &[(PathBuf, Vec<IniEdit>)], &[String], &[String]) {
         (
             &self.files,
+            &self.copies,
             &self.merged,
             self.seeds.iter().map(|(p, s, _)| (p, s)).collect(),
             self.includes.iter().map(|(p, l, _)| (p, l)).collect(),
             &self.ini,
             &self.always,
+            &self.notes,
         )
     }
 }
@@ -109,6 +116,8 @@ pub struct Options {
 /// One file an apply changed (or, under `--dry`, would change).
 pub struct Change {
     pub path: PathBuf,
+    /// Set for a copy, whose bytes are no text to diff.
+    pub copied_from: Option<PathBuf>,
     /// None when the file did not exist.
     pub old: Option<String>,
     pub new: String,
@@ -161,7 +170,12 @@ impl Disk {
         self.pending.insert(path.to_path_buf(), content.to_string());
         match changes.iter_mut().find(|c| c.path == path) {
             Some(c) => c.new = content.to_string(),
-            None => changes.push(Change { path: path.to_path_buf(), old, new: content.to_string() }),
+            None => changes.push(Change {
+                path: path.to_path_buf(),
+                copied_from: None,
+                old,
+                new: content.to_string(),
+            }),
         }
         Ok(())
     }
@@ -265,6 +279,28 @@ fn execute(
             disk.put(path, content, &mut changes)?;
             if !entry.written.contains(path) {
                 entry.written.push(path.clone());
+            }
+        }
+        for (dest, src) in &plan.copies {
+            let bytes = fs::read(src).with_context(|| format!("Failed to read {}", src.display()))?;
+            let old = fs::read(dest).ok();
+            if old.as_deref() != Some(bytes.as_slice()) {
+                if !opts.dry {
+                    if let Some(dir) = dest.parent() {
+                        fs::create_dir_all(dir)
+                            .with_context(|| format!("Failed to create directory {}", dir.display()))?;
+                    }
+                    fs::write(dest, &bytes).with_context(|| format!("Failed to write {}", dest.display()))?;
+                }
+                changes.push(Change {
+                    path: dest.clone(),
+                    copied_from: Some(src.clone()),
+                    old: old.map(|_| String::new()),
+                    new: String::new(),
+                });
+            }
+            if !entry.written.contains(dest) {
+                entry.written.push(dest.clone());
             }
         }
         for (path, content) in &plan.merged {

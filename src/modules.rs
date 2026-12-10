@@ -321,6 +321,12 @@ pub struct Ctx {
 
 impl Ctx {
     fn render(&self, template: &str) -> Result<String> {
+        self.render_with(template, &self.vars)
+    }
+
+    /// `render` with `vars`: this module's context and whatever the planner
+    /// worked out on top of it.
+    fn render_with(&self, template: &str, vars: &tera::Context) -> Result<String> {
         let mut guard = self.tera.borrow_mut();
         let (tera, parsed) = &mut *guard;
         if !parsed.contains(&template) {
@@ -332,7 +338,7 @@ impl Ctx {
                 .with_context(|| format!("Failed to parse template '{}'", name))?;
             parsed.push(name);
         }
-        tera.render(template, &self.vars)
+        tera.render(template, vars)
             .with_context(|| format!("Failed to render template '{}'", template))
     }
 
@@ -1179,13 +1185,101 @@ fn plan_yapfast(c: &Ctx, p: &mut Plan) -> Result<()> {
     // theme.json and shows each save; that is the desktop entry's job (see
     // the docs), since a start while Yapfast runs drops the flag. The install
     // still runs so a start without it shows the same colours.
-    let dest = c.render_to(p, "yapfast", ".config/yapfast/coat/theme.json")?;
-    let dir = dest.parent().context("yapfast: theme.json has no folder")?;
+    //
+    // A theme names its fonts as files inside its own folder (a link there is
+    // refused), so coat copies the configured families in, found through
+    // fontconfig. One file per kind of text: the sans family's regular face,
+    // its bold for headings and names, the monospace family's for code.
+    let dir = c.path(".config/yapfast/coat");
+    let mut vars = c.vars.clone();
+    let px = |pt: f64| size_value((pt * 4.0 / 3.0 * 100.0).round() / 100.0);
+    vars.insert("yapfast_body_size", &px(c.config.font_size_desktop()));
+    vars.insert("yapfast_code_size", &px(c.config.font_size_terminal()));
+    let faces = [
+        ("sans", c.config.font_sansserif(), false),
+        ("sans-bold", c.config.font_sansserif(), true),
+        ("mono", c.config.font_monospace(), false),
+    ];
+    let mut bundled: Vec<(PathBuf, String)> = Vec::new();
+    for (name, family, bold) in faces {
+        let rel = match font_file(family, bold) {
+            Ok(None) => String::new(),
+            Ok(Some(src)) => match bundled.iter().find(|(f, _)| *f == src) {
+                // Bold resolved to the regular face: one copy serves both.
+                Some((_, rel)) => rel.clone(),
+                None => {
+                    let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("ttf").to_ascii_lowercase();
+                    let rel = format!("fonts/{name}.{ext}");
+                    p.copies.push((dir.join(&rel), src.clone()));
+                    bundled.push((src, rel.clone()));
+                    rel
+                }
+            },
+            Err(why) => {
+                let note = format!("{family}: {why}, so Yapfast keeps its own font there");
+                if !p.notes.contains(&note) {
+                    p.note(note);
+                }
+                String::new()
+            }
+        };
+        vars.insert(format!("yapfast_font_{}", name.replace('-', "_")), &rel);
+    }
+    // fonts/ is coat's: a copy this apply doesn't make (the font unset, or
+    // swapped for one with the other extension) goes before the install, so
+    // the theme carries only the fonts it names.
+    let fonts = dir.join("fonts");
+    let keep: Vec<PathBuf> = p.copies.iter().map(|(d, _)| d.clone()).collect();
+    p.after.push(Box::new(move |_| {
+        for entry in fs::read_dir(&fonts).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if !keep.contains(&path) {
+                fs::remove_file(&path).with_context(|| format!("Failed to delete {}", path.display()))?;
+            }
+        }
+        Ok(())
+    }));
+    let dest = dir.join("theme.json");
+    p.file(dest, c.render_with("yapfast", &vars)?);
     p.reload(format!(
         "command -v yapfast >/dev/null && yapfast theme install '{}'",
         dir.display()
     ));
     Ok(())
+}
+
+/// The font file fontconfig picks for `family` (bold or regular) when it is
+/// one a Yapfast theme can carry; `None` when no family is set or nothing can
+/// look it up. An `Err` says why the file it found won't do.
+fn font_file(family: &str, bold: bool) -> Result<Option<PathBuf>, String> {
+    if family.is_empty() {
+        return Ok(None);
+    }
+    let pattern = format!("{family}:weight={}", if bold { "bold" } else { "regular" });
+    let Ok(out) = std::process::Command::new("fc-match")
+        .args(["-f", "%{family}\n%{file}", &pattern])
+        .output()
+    else {
+        return Ok(None);
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let (families, file) = text.split_once('\n').unwrap_or(("", ""));
+    // fc-match always answers; an answer in another family is a fallback.
+    if !families.split(',').any(|f| f.trim().eq_ignore_ascii_case(family)) {
+        return Err("fontconfig has no such family".into());
+    }
+    let file = PathBuf::from(file);
+    let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if ext != "ttf" && ext != "otf" {
+        return Err(format!("{} isn't a .ttf or .otf, the only fonts a theme holds", file.display()));
+    }
+    // Yapfast's own limit on one font in a theme.
+    const MAX: u64 = 4 << 20;
+    match fs::metadata(&file) {
+        Ok(m) if m.len() > MAX => Err(format!("{} is over the 4 MiB a theme's font may be", file.display())),
+        Ok(_) => Ok(Some(file)),
+        Err(e) => Err(format!("{}: {e}", file.display())),
+    }
 }
 
 fn plan_zed(c: &Ctx, p: &mut Plan) -> Result<()> {
@@ -1978,6 +2072,12 @@ Writes a theme package to ~/.config/yapfast/coat/ and installs it with
 
   Settings → Themes → coat → Apply
 
+Fonts go in the package too (a theme can only name fonts it carries):
+font.sansserif, its bold for headings and names, and font.monospace for
+code, found with fc-match and copied into fonts/. Body text takes
+font.sizes.desktop, code font.sizes.terminal. A family set to "" or not
+found as a .ttf/.otf of at most 4 MiB keeps Yapfast's own font.
+
 Later applies reinstall it under the same id, so it stays chosen; the new
 colours show the next time Yapfast starts.
 
@@ -2078,7 +2178,14 @@ mod tests {
         for base24 in [false, true] {
             for variant in ["dark", "light"] {
                 for full in [false, true] {
-                    let ctx = build_context(&scheme(base24, variant), &config(full));
+                    let mut ctx = build_context(&scheme(base24, variant), &config(full));
+                    // What plan_yapfast adds: bundled fonts, or none found.
+                    for face in ["sans", "sans_bold", "mono"] {
+                        let rel = if full { format!("fonts/{face}.ttf") } else { String::new() };
+                        ctx.insert(format!("yapfast_font_{face}"), &rel);
+                    }
+                    ctx.insert("yapfast_body_size", &13.33);
+                    ctx.insert("yapfast_code_size", &16);
                     for (name, _) in TEMPLATES {
                         let out = tera.render(name, &ctx).unwrap_or_else(|e| {
                             panic!("{} (base24={} {} full={}): {:?}", name, base24, variant, full, e)

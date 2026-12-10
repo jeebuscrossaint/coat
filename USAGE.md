@@ -274,6 +274,14 @@ Writes a theme package to `~/.config/yapfast/coat/theme.json` and installs it
 with `yapfast theme install`. In Yapfast: Settings → Themes → **coat** → Apply,
 once.
 
+A theme has to carry its fonts, so coat copies them into the package's
+`fonts/`, found with `fc-match`: `font.sansserif` (its bold for headings and
+names) for the interface, `font.monospace` for code. Sizes come from
+`font.sizes.desktop` (body) and `font.sizes.terminal` (code), points turned
+into Yapfast's pixels. A family set to `""`, one fontconfig doesn't have, or
+one that isn't a `.ttf`/`.otf` of at most 4 MiB leaves that text in Yapfast's
+own font.
+
 Later applies reinstall it under the same id, so it stays chosen; the new
 colours show the next time Yapfast starts. To see them at once, start Yapfast
 with `--theme-dev ~/.config/yapfast/coat` (before any `--open-link`): it shows
