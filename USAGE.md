@@ -268,6 +268,18 @@ Writes a CSS theme to whichever of these directories exists:
 
 In Vesktop/Vencord settings → Themes → enable **coat**.
 
+### yapfast
+
+Writes a theme package to `~/.config/yapfast/coat/theme.json` and installs it
+with `yapfast theme install`. In Yapfast: Settings → Themes → **coat** → Apply,
+once.
+
+Later applies reinstall it under the same id, so it stays chosen; the new
+colours show the next time Yapfast starts. Yapfast refuses a theme whose text
+reads under 4.5:1 on any surface, so coat lifts text colours that would miss
+that and leaves the rest as the scheme has them. `coat remove yapfast` deletes
+the folder but leaves the installed copy: remove that in Settings → Themes.
+
 ---
 
 ## Windows

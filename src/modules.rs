@@ -64,6 +64,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("swaylock",  "swaylock.tera"),
     tpl!("vesktop",   "vesktop.tera"),
     tpl!("xresources","xresources.tera"),
+    tpl!("yapfast",   "yapfast.tera"),
     tpl!("zathura",   "zathura.tera"),
     tpl!("zed",       "zed.tera"),
 ];
@@ -111,6 +112,35 @@ fn engine() -> Tera {
     }
 
     tera.register_filter("lower_hex", |v: &str, _: Kwargs, _: &State| v.to_lowercase());
+
+    // readable(on=[base00, base01]): the colour, lifted until it reads at
+    // `floor` (WCAG ratio, 4.5 by default) on every surface named. For apps
+    // that refuse a theme whose text doesn't (Yapfast). A colour that already
+    // clears it comes back unchanged.
+    #[derive(serde::Deserialize)]
+    struct Readable {
+        on: Vec<String>,
+        floor: Option<f64>,
+    }
+    tera.register_filter("readable", |v: &str, kwargs: Kwargs, _: &State| {
+        let r = kwargs.deserialize::<Readable>()?;
+        Ok::<_, tera::Error>(crate::normalize::readable(v, &r.on, r.floor.unwrap_or(4.5)))
+    });
+
+    // surface(page=base00, text=base05): the colour as a surface next to
+    // `page`, kept unless no text colour could read on both it and the page,
+    // in which case it is pulled toward the page until one can. For the same
+    // apps, and for schemes whose base01..base03 are not a neutral ramp.
+    #[derive(serde::Deserialize)]
+    struct Surface {
+        page: String,
+        text: String,
+        floor: Option<f64>,
+    }
+    tera.register_filter("surface", |v: &str, kwargs: Kwargs, _: &State| {
+        let s = kwargs.deserialize::<Surface>()?;
+        Ok::<_, tera::Error>(crate::normalize::surface(v, &s.page, &s.text, s.floor.unwrap_or(4.5)))
+    });
 
     tera
 }
@@ -383,6 +413,7 @@ pub static MODULES: &[Module] = &[
     module!("vesktop", ["discord", "vencord"], plan_vesktop, docs::VESKTOP),
     module!("vscode",      plan_vscode,      docs::VSCODE),
     module!("xresources",  plan_xresources,  docs::XRESOURCES),
+    module!("yapfast",     plan_yapfast,     docs::YAPFAST),
     module!("zathura",     plan_zathura,     docs::ZATHURA),
     module!("zed",         plan_zed,         docs::ZED),
 ];
@@ -1132,6 +1163,21 @@ fn plan_xresources(c: &Ctx, p: &mut Plan) -> Result<()> {
     let main = c.path(".Xresources");
     p.include(main.clone(), format!("#include \"{}\"", dest.display()), ("!", ""));
     p.reload(format!("xrdb -merge {}", main.display()));
+    Ok(())
+}
+
+fn plan_yapfast(c: &Ctx, p: &mut Plan) -> Result<()> {
+    // Yapfast reads themes only from its own store, which `yapfast theme
+    // install` fills from a package folder: so coat owns the folder and hands
+    // it over. The install keeps the id, so a theme chosen once in Settings →
+    // Themes stays chosen and the new colours show on Yapfast's next start;
+    // a running window has no reload outside Yapfast's test harness.
+    let dest = c.render_to(p, "yapfast", ".config/yapfast/coat/theme.json")?;
+    let dir = dest.parent().context("yapfast: theme.json has no folder")?;
+    p.reload(format!(
+        "command -v yapfast >/dev/null && yapfast theme install '{}'",
+        dir.display()
+    ));
     Ok(())
 }
 
@@ -1917,6 +1963,17 @@ The theme is automatically activated.
 
 If it doesn't appear, reload VSCode:
   Ctrl+Shift+P → Reload Window
+"##;
+
+    pub const YAPFAST: &str = r##"
+Writes a theme package to ~/.config/yapfast/coat/ and installs it with
+`yapfast theme install`. Choose it once:
+
+  Settings → Themes → coat → Apply
+
+Later applies reinstall it under the same id, so it stays chosen; the new
+colours show the next time Yapfast starts. `coat remove yapfast` deletes the
+folder but leaves the installed copy: remove that in Settings → Themes.
 "##;
 
     pub const XRESOURCES: &str = r##"
