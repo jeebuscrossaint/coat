@@ -275,7 +275,14 @@ with `yapfast theme install`. In Yapfast: Settings → Themes → **coat** → A
 once.
 
 Later applies reinstall it under the same id, so it stays chosen; the new
-colours show the next time Yapfast starts. Yapfast refuses a theme whose text
+colours show the next time Yapfast starts. To see them at once, start Yapfast
+with `--theme-dev ~/.config/yapfast/coat` (before any `--open-link`): it shows
+the folder over the chosen theme and again each time coat saves it. Only the
+start that launches Yapfast reads the flag, so put it in the `Exec` line of a
+copy of `io.github.yapfast.Yapfast.desktop` in `~/.local/share/applications`
+(with the path spelled out: `Exec` expands neither `~` nor `$HOME`) rather
+than running it while Yapfast is open. Ctrl+Shift+T turns
+it off for that run. Yapfast refuses a theme whose text
 reads under 4.5:1 on any surface, so coat lifts text colours that would miss
 that and leaves the rest as the scheme has them. `coat remove yapfast` deletes
 the folder but leaves the installed copy: remove that in Settings → Themes.

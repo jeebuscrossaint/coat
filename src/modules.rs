@@ -1170,8 +1170,15 @@ fn plan_yapfast(c: &Ctx, p: &mut Plan) -> Result<()> {
     // Yapfast reads themes only from its own store, which `yapfast theme
     // install` fills from a package folder: so coat owns the folder and hands
     // it over. The install keeps the id, so a theme chosen once in Settings →
-    // Themes stays chosen and the new colours show on Yapfast's next start;
-    // a running window has no reload outside Yapfast's test harness.
+    // Themes stays chosen and the new colours show on Yapfast's next start.
+    //
+    // A running window has no reload to send it: its single-instance socket
+    // takes only links, and the window-control file that can switch themes
+    // is read only under Yapfast's private test display. What does recolour
+    // it live is starting it with `--theme-dev` on this folder, which watches
+    // theme.json and shows each save; that is the desktop entry's job (see
+    // the docs), since a start while Yapfast runs drops the flag. The install
+    // still runs so a start without it shows the same colours.
     let dest = c.render_to(p, "yapfast", ".config/yapfast/coat/theme.json")?;
     let dir = dest.parent().context("yapfast: theme.json has no folder")?;
     p.reload(format!(
@@ -1972,8 +1979,19 @@ Writes a theme package to ~/.config/yapfast/coat/ and installs it with
   Settings → Themes → coat → Apply
 
 Later applies reinstall it under the same id, so it stays chosen; the new
-colours show the next time Yapfast starts. `coat remove yapfast` deletes the
-folder but leaves the installed copy: remove that in Settings → Themes.
+colours show the next time Yapfast starts.
+
+For them to show at once, start Yapfast watching the folder:
+
+  Exec=yapfast --theme-dev /home/YOU/.config/yapfast/coat --open-link %u
+
+in a copy of io.github.yapfast.Yapfast.desktop in ~/.local/share/applications
+(Exec expands neither ~ nor $HOME, so spell the path out). Only the start
+that launches Yapfast reads the flag; one while it runs just raises the
+window. Ctrl+Shift+T turns it off for that run.
+
+`coat remove yapfast` deletes the folder but leaves the installed copy:
+remove that in Settings → Themes.
 "##;
 
     pub const XRESOURCES: &str = r##"
