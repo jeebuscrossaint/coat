@@ -51,6 +51,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("gtk",       "gtk.tera"),
     tpl!("imv",       "imv.tera"),
     tpl!("kitty",     "kitty.tera"),
+    tpl!("lucent",    "lucent.tera"),
     tpl!("labwc",     "labwc.tera"),
     tpl!("labwc-rc",  "labwc-rc.tera"),
     tpl!("micro",     "micro.tera"),
@@ -405,6 +406,7 @@ pub static MODULES: &[Module] = &[
     module!("imv",         plan_imv,         docs::IMV),
     module!("kitty",       plan_kitty,       docs::KITTY),
     module!("labwc",       plan_labwc,       docs::LABWC),
+    module!("lucent",      plan_lucent,      docs::LUCENT),
     module!("lsd",         plan_lsd,         docs::LSD),
     module!("mango",       plan_mango,       docs::MANGO),
     module!("micro",       plan_micro,       docs::MICRO),
@@ -653,6 +655,13 @@ fn plan_dunst(c: &Ctx, p: &mut Plan) -> Result<()> {
     // Reload rather than kill/respawn: this re-reads dunstrc plus its drop-ins in
     // place, so the running daemon repaints without dropping its queue.
     p.reload("dunstctl reload");
+    Ok(())
+}
+
+fn plan_lucent(c: &Ctx, p: &mut Plan) -> Result<()> {
+    // No reload: Lucent is D-Bus activated and exits when idle, so the next
+    // popup starts a fresh process that reads this file.
+    c.render_to(p, "lucent", ".config/lucent/config.toml")?;
     Ok(())
 }
 
@@ -1832,6 +1841,12 @@ never be read.
 
 If it doesn't reload, run manually:
   dunstctl reload
+"##;
+
+    pub const LUCENT: &str = r##"
+Writes the whole ~/.config/lucent/config.toml (Lucent has no include),
+layout and OSD placement included. Nothing to reload: Lucent exits
+when idle and re-reads the file on the next popup.
 "##;
 
     pub const FASTFETCH: &str = r##"
