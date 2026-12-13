@@ -63,6 +63,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("qtct",      "qtct.tera"),
     tpl!("qutebrowser","qutebrowser.tera"),
     tpl!("satty",     "satty.tera"),
+    tpl!("strata",    "strata.tera"),
     tpl!("vicinae",   "vicinae.tera"),
     tpl!("swaylock",  "swaylock.tera"),
     tpl!("vesktop",   "vesktop.tera"),
@@ -419,6 +420,7 @@ pub static MODULES: &[Module] = &[
     module!("qutebrowser", plan_qutebrowser, docs::QUTEBROWSER),
     module!("rainmeter",   plan_rainmeter,   docs::RAINMETER),
     module!("satty",       plan_satty,       docs::SATTY),
+    module!("strata",      plan_strata,      docs::STRATA),
     module!("vicinae",     plan_vicinae,     docs::VICINAE),
     module!("swaylock",    plan_swaylock,    docs::SWAYLOCK),
     module!("tty", ["console", "vt"], plan_tty, docs::TTY, Some(&crate::setup::TTY)),
@@ -691,6 +693,13 @@ fn plan_vicinae(c: &Ctx, p: &mut Plan) -> Result<()> {
     // the theme it already has is a no-op, so bounce through a built-in one.
     // Fails quietly when the server is not running.
     p.reload("vicinae theme set vicinae-dark >/dev/null 2>&1 && vicinae theme set coat >/dev/null 2>&1");
+    Ok(())
+}
+
+fn plan_strata(c: &Ctx, p: &mut Plan) -> Result<()> {
+    // Strata watches its themes directory and re-applies the selected theme
+    // when the file changes, so there is nothing to signal.
+    c.render_to(p, "strata", ".config/strata/themes/coat.toml")?;
     Ok(())
 }
 
@@ -1894,6 +1903,12 @@ Writes ~/.local/share/vicinae/themes/coat.toml and re-selects it
 Select it with "theme": {"dark": {"name": "coat"}, "light": {"name": "coat"}}
 in your config. If ~/.config/vicinae/settings.json is missing, coat seeds
 it to import ./dotfiles.json.
+"##;
+
+    pub const STRATA: &str = r##"
+Writes ~/.config/strata/themes/coat.toml, which Strata re-reads live.
+Select it once: Settings > Appearance > Your themes > coat, or
+theme = "coat" in ~/.config/strata/settings.toml.
 "##;
 
     pub const LUCENT: &str = r##"
