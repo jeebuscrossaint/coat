@@ -46,6 +46,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("fastfetch", "fastfetch.tera"),
     tpl!("fish",      "fish.tera"),
     tpl!("fuzzel",    "fuzzel.tera"),
+    tpl!("ghostty",   "ghostty.tera"),
     tpl!("hyprland",  "hyprland.tera"),
     tpl!("hyprlock",  "hyprlock.tera"),
     tpl!("gtk",       "gtk.tera"),
@@ -62,6 +63,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("qtct",      "qtct.tera"),
     tpl!("qutebrowser","qutebrowser.tera"),
     tpl!("satty",     "satty.tera"),
+    tpl!("vicinae",   "vicinae.tera"),
     tpl!("swaylock",  "swaylock.tera"),
     tpl!("vesktop",   "vesktop.tera"),
     tpl!("xresources","xresources.tera"),
@@ -400,6 +402,7 @@ pub static MODULES: &[Module] = &[
     module!("fastfetch",   plan_fastfetch,   docs::FASTFETCH),
     module!("fish",        plan_fish,        docs::FISH),
     module!("fuzzel",      plan_fuzzel,      docs::FUZZEL),
+    module!("ghostty",     plan_ghostty,     docs::GHOSTTY),
     module!("gtk",         plan_gtk,         docs::GTK),
     module!("hyprland",    plan_hyprland,    docs::HYPRLAND),
     module!("hyprlock",    plan_hyprlock,    docs::HYPRLOCK),
@@ -416,6 +419,7 @@ pub static MODULES: &[Module] = &[
     module!("qutebrowser", plan_qutebrowser, docs::QUTEBROWSER),
     module!("rainmeter",   plan_rainmeter,   docs::RAINMETER),
     module!("satty",       plan_satty,       docs::SATTY),
+    module!("vicinae",     plan_vicinae,     docs::VICINAE),
     module!("swaylock",    plan_swaylock,    docs::SWAYLOCK),
     module!("tty", ["console", "vt"], plan_tty, docs::TTY, Some(&crate::setup::TTY)),
     module!("vesktop", ["discord", "vencord"], plan_vesktop, docs::VESKTOP),
@@ -655,6 +659,35 @@ fn plan_dunst(c: &Ctx, p: &mut Plan) -> Result<()> {
     // Reload rather than kill/respawn: this re-reads dunstrc plus its drop-ins in
     // place, so the running daemon repaints without dropping its queue.
     p.reload("dunstctl reload");
+    Ok(())
+}
+
+fn plan_ghostty(c: &Ctx, p: &mut Plan) -> Result<()> {
+    c.render_to(p, "ghostty", ".config/ghostty/coat-theme.ghostty")?;
+    // `?` makes the include optional, so Ghostty still starts before coat runs.
+    p.include(
+        c.path(".config/ghostty/config.ghostty"),
+        "config-file = ?coat-theme.ghostty",
+        ("#", ""),
+    );
+    p.reload("pkill -USR2 -x ghostty");
+    Ok(())
+}
+
+fn plan_vicinae(c: &Ctx, p: &mut Plan) -> Result<()> {
+    // Vicinae rewrites settings.json from its GUI, so it can't be a tracked file.
+    // Seed it to import the tracked dotfiles.json, which selects this theme.
+    let settings = c.path(".config/vicinae/settings.json");
+    if !settings.exists() {
+        p.seeds.push((
+            settings,
+            "{\n  \"$schema\": \"https://vicinae.com/schemas/config.json\",\n  \"imports\": [\"./dotfiles.json\"]\n}\n"
+                .to_string(),
+            false,
+        ));
+    }
+    // Hot-reloaded by Vicinae: nothing to signal.
+    c.render_to(p, "vicinae", ".local/share/vicinae/themes/coat.toml")?;
     Ok(())
 }
 
@@ -1841,6 +1874,20 @@ never be read.
 
 If it doesn't reload, run manually:
   dunstctl reload
+"##;
+
+    pub const GHOSTTY: &str = r##"
+Writes ~/.config/ghostty/coat-theme.ghostty (colours, font, opacity) and
+adds `config-file = ?coat-theme.ghostty` to config.ghostty. Ghostty loads
+it after the file that names it, so it wins. Open windows reload on
+SIGUSR2, which coat sends.
+"##;
+
+    pub const VICINAE: &str = r##"
+Writes ~/.local/share/vicinae/themes/coat.toml, which Vicinae hot-reloads.
+Select it with "theme": {"dark": {"name": "coat"}, "light": {"name": "coat"}}
+in your config. If ~/.config/vicinae/settings.json is missing, coat seeds
+it to import ./dotfiles.json.
 "##;
 
     pub const LUCENT: &str = r##"
