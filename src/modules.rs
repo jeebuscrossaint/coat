@@ -686,15 +686,20 @@ fn plan_vicinae(c: &Ctx, p: &mut Plan) -> Result<()> {
             false,
         ));
     }
-    // Hot-reloaded by Vicinae: nothing to signal.
     c.render_to(p, "vicinae", ".local/share/vicinae/themes/coat.toml")?;
+    // Vicinae does not re-read a theme file that changes under it, and setting
+    // the theme it already has is a no-op, so bounce through a built-in one.
+    // Fails quietly when the server is not running.
+    p.reload("vicinae theme set vicinae-dark >/dev/null 2>&1 && vicinae theme set coat >/dev/null 2>&1");
     Ok(())
 }
 
 fn plan_lucent(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // No reload: Lucent is D-Bus activated and exits when idle, so the next
-    // popup starts a fresh process that reads this file.
     c.render_to(p, "lucent", ".config/lucent/config.toml")?;
+    // Lucent reads its config only at start, and stays up while popups show or
+    // within idle_grace. Stopping it makes D-Bus start a fresh one for the next
+    // popup, with the new colours.
+    p.reload("pkill -x lucent");
     Ok(())
 }
 
@@ -1884,7 +1889,8 @@ SIGUSR2, which coat sends.
 "##;
 
     pub const VICINAE: &str = r##"
-Writes ~/.local/share/vicinae/themes/coat.toml, which Vicinae hot-reloads.
+Writes ~/.local/share/vicinae/themes/coat.toml and re-selects it
+(`vicinae theme set`), since Vicinae does not reload a changed theme file.
 Select it with "theme": {"dark": {"name": "coat"}, "light": {"name": "coat"}}
 in your config. If ~/.config/vicinae/settings.json is missing, coat seeds
 it to import ./dotfiles.json.
@@ -1892,8 +1898,8 @@ it to import ./dotfiles.json.
 
     pub const LUCENT: &str = r##"
 Writes the whole ~/.config/lucent/config.toml (Lucent has no include),
-layout and OSD placement included. Nothing to reload: Lucent exits
-when idle and re-reads the file on the next popup.
+layout and OSD placement included, then stops Lucent so the next popup
+starts a fresh one with the new colours.
 "##;
 
     pub const FASTFETCH: &str = r##"
