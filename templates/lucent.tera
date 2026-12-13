@@ -21,13 +21,14 @@ honor_app_timeouts = true
 body_lines = 4
 
 [layout]
-anchor = "top-center"
-width = 400
-gap = 8
+# macOS: notifications stack down from the top-right corner.
+anchor = "top-right"
+width = 360
+gap = 10
 # monitor = "eDP-1"
 
 [layout.margin]
-top = 14
+top = 12
 right = 12
 bottom = 12
 left = 12
@@ -35,51 +36,51 @@ left = 12
 [osd]
 enabled = true
 timeout = 1200
-anchor = "bottom-center"
-width = 280
+# macOS Tahoe puts the volume/brightness pill top-right, under the menu bar.
+anchor = "top-right"
+width = 260
 # Off: `osd` drives the backlight itself and already stops short of 0.
 allow_zero_brightness = false
 
 [osd.margin]
-top = 64
-right = 64
-bottom = 64
-left = 64
+top = 12
+right = 12
+bottom = 12
+left = 12
 
 [theme]
-# Smoked glass: a translucent body for mango's layer blur, a faint rim with a
-# brighter top edge catching the light, and an accent stripe down the left.
-# Alpha is fixed here rather than taken from opacity.popups: the look depends
-# on blur showing through.
+# macOS notification glass: translucent over Hyprland's blur, a hairline rim,
+# no accent stripe, the app name small and dim over a semibold title.
+# Alpha is fixed rather than taken from opacity.popups: the look depends on
+# blur showing through.
 preset = "{% if is_dark %}midnight-bloom{% else %}light{% endif %}"
 font = "{% if font_sansserif %}{{ font_sansserif }}{% else %}{{ font_monospace }}{% endif %}"
 app_name_size = {{ font_size_popups - 3 }}
 summary_size = {{ font_size_popups }}
 body_size = {{ font_size_popups - 1 }}
-background = "#{{ base00 }}C7"
-border = "#{{ base05 }}1A"
-border_top = "#{{ base05 }}38"
+background = "#{{ base00 }}B8"
+border = "#{{ base05 }}14"
+border_top = "#{{ base05 }}24"
 border_width = 1
-radius = 16
-padding = 16
-app_name = "#{{ base0D }}"
+radius = 20
+padding = 14
+app_name = "#{{ base05 }}80"
 summary = "#{{ base05 }}"
-body = "#{{ base05 }}B3"
+body = "#{{ base05 }}CC"
 accent = "#{{ base0D }}"
-accent_width = 3
-progress_track = "#{{ base05 }}1F"
-progress_fill = "#{{ base0D }}"
+accent_width = 0
+progress_track = "#{{ base05 }}26"
+progress_fill = "#{{ base05 }}"
 critical = "#{{ base08 }}"
-low_opacity = 60
-icon_size = 40
+low_opacity = 70
+icon_size = 38
 icon_theme = ""
 
-# Critical popups get a heavier rim on top of Lucent's own red wash.
 [[rule]]
 urgency = "critical"
-theme = { border_width = 2, border = "#{{ base08 }}80", border_top = "#{{ base08 }}B3" }
+theme = { border = "#{{ base08 }}80", border_top = "#{{ base08 }}B3" }
 
-# The OSD reads as a lozenge: no stripe, rounder, the fill in a second hue.
+# The OSD is a slim pill with a white-ish level, as on macOS.
 [[rule]]
 app_name = "osd"
-theme = { accent_width = 0, radius = 22, progress_fill = "#{{ base0C }}" }
+theme = { radius = 24, padding = 12, progress_fill = "#{{ base05 }}" }
