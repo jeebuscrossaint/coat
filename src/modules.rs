@@ -707,8 +707,28 @@ fn plan_lucent(c: &Ctx, p: &mut Plan) -> Result<()> {
     c.render_to(p, "lucent", ".config/lucent/config.toml")?;
     // Lucent reads its config only at start, and stays up while popups show or
     // within idle_grace. Stopping it makes D-Bus start a fresh one for the next
-    // popup, with the new colours.
-    p.reload("pkill -x lucent");
+    // popup, with the new colours. Done before coat returns, not with the
+    // backgrounded reloads: a `coat set && notify-send` otherwise reached the old
+    // Lucent first whenever one was still up, so every other switch kept the
+    // previous colours.
+    p.after.push(Box::new(|changed| {
+        if changed {
+            let _ = std::process::Command::new("pkill").args(["-x", "lucent"]).status();
+            for _ in 0..40 {
+                let alive = std::process::Command::new("pgrep")
+                    .args(["-x", "lucent"])
+                    .stdout(std::process::Stdio::null())
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false);
+                if !alive {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+        }
+        Ok(())
+    }));
     Ok(())
 }
 
