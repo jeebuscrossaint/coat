@@ -22,21 +22,21 @@ body_lines = 4
 
 [layout]
 anchor = "top-center"
-width = 380
+width = 400
 gap = 8
 # monitor = "eDP-1"
 
 [layout.margin]
-top = 12
+top = 14
 right = 12
 bottom = 12
 left = 12
 
 [osd]
 enabled = true
-timeout = 1500
+timeout = 1200
 anchor = "bottom-center"
-width = 300
+width = 280
 # Off: `osd` drives the backlight itself and already stops short of 0.
 allow_zero_brightness = false
 
@@ -47,25 +47,39 @@ bottom = 64
 left = 64
 
 [theme]
-preset = "{% if is_dark %}opaque{% else %}light{% endif %}"
-{% if font_monospace %}font = "{{ font_monospace }}"
-{% endif %}app_name_size = {{ font_size_popups }}
+# Smoked glass: a translucent body for mango's layer blur, a faint rim with a
+# brighter top edge catching the light, and an accent stripe down the left.
+# Alpha is fixed here rather than taken from opacity.popups: the look depends
+# on blur showing through.
+preset = "{% if is_dark %}midnight-bloom{% else %}light{% endif %}"
+font = "{% if font_sansserif %}{{ font_sansserif }}{% else %}{{ font_monospace }}{% endif %}"
+app_name_size = {{ font_size_popups - 3 }}
 summary_size = {{ font_size_popups }}
-body_size = {{ font_size_popups }}
-background = "#{{ base00 }}{{ opacity_popups_hex }}"
-border = "#{{ base03 }}"
-border_top = "#{{ base03 }}"
-border_width = 0
-radius = 12
-padding = 14
-app_name = "#{{ base03 }}"
+body_size = {{ font_size_popups - 1 }}
+background = "#{{ base00 }}C7"
+border = "#{{ base05 }}1A"
+border_top = "#{{ base05 }}38"
+border_width = 1
+radius = 16
+padding = 16
+app_name = "#{{ base0D }}"
 summary = "#{{ base05 }}"
-body = "#{{ base05 }}"
+body = "#{{ base05 }}B3"
 accent = "#{{ base0D }}"
-accent_width = 0
-progress_track = "#{{ base03 }}"
+accent_width = 3
+progress_track = "#{{ base05 }}1F"
 progress_fill = "#{{ base0D }}"
 critical = "#{{ base08 }}"
-low_opacity = 70
-icon_size = 48
+low_opacity = 60
+icon_size = 40
 icon_theme = ""
+
+# Critical popups get a heavier rim on top of Lucent's own red wash.
+[[rule]]
+urgency = "critical"
+theme = { border_width = 2, border = "#{{ base08 }}80", border_top = "#{{ base08 }}B3" }
+
+# The OSD reads as a lozenge: no stripe, rounder, the fill in a second hue.
+[[rule]]
+app_name = "osd"
+theme = { accent_width = 0, radius = 22, progress_fill = "#{{ base0C }}" }
