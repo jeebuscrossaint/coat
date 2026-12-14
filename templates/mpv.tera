@@ -10,7 +10,21 @@ osd-color="#{{ base05 | lower_hex }}"
 osd-border-color="#{{ base00 | lower_hex }}"
 osd-back-color="#CC{{ base00 | lower_hex }}"
 osd-shadow-color="#80{{ base00 | lower_hex }}"
-{% if font_sansserif -%}
-osd-font="{{ font_sansserif }}"
+{% if font_monospace -%}
+osd-font="{{ font_monospace }}"
+{% endif %}{% if font_sansserif -%}
 sub-font="{{ font_sansserif }}"
 {% endif %}
+# The built-in OSC, flat like rofi: an opaque base00 bar, the seekbar and
+# timecodes in the accent, everything else base05. osc colours are #RRGGBB.
+script-opts-append="osc-boxalpha=0"
+script-opts-append="osc-background_color=#{{ base00 }}"
+script-opts-append="osc-timecode_color=#{{ base0D }}"
+script-opts-append="osc-title_color=#{{ base05 }}"
+script-opts-append="osc-time_pos_color=#{{ base05 }}"
+script-opts-append="osc-time_pos_outline_color=#{{ base00 }}"
+script-opts-append="osc-buttons_color=#{{ base05 }}"
+script-opts-append="osc-small_buttonsL_color=#{{ base05 }}"
+script-opts-append="osc-small_buttonsR_color=#{{ base05 }}"
+script-opts-append="osc-top_buttons_color=#{{ base05 }}"
+script-opts-append="osc-held_element_color=#{{ base03 }}"

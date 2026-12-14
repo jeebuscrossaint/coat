@@ -16,9 +16,11 @@ default-hide-toolbars = false
 primary-highlighter = "block"
 disable-notifications = false
 output-filename = "~/Pictures/Screenshots/%Y%m%d_%H%M%S.png"
+corner-radius = 0
+no-window-decoration = true
 
 [font]
-family = "{{ font_sansserif }}"
+family = "{% if font_monospace %}{{ font_monospace }}{% else %}{{ font_sansserif }}{% endif %}"
 
 [color-palette]
 palette = [

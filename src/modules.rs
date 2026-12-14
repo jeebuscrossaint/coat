@@ -51,6 +51,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("hyprlock",  "hyprlock.tera"),
     tpl!("rofi",      "rofi.tera"),
     tpl!("tofi",      "tofi.tera"),
+    tpl!("slurp",     "slurp.tera"),
     tpl!("gtk",       "gtk.tera"),
     tpl!("imv",       "imv.tera"),
     tpl!("kitty",     "kitty.tera"),
@@ -412,6 +413,7 @@ pub static MODULES: &[Module] = &[
     module!("imv",         plan_imv,         docs::IMV),
     module!("rofi",        plan_rofi,        docs::ROFI),
     module!("tofi",        plan_tofi,        docs::TOFI),
+    module!("slurp",       plan_slurp,       docs::SLURP),
     module!("kitty",       plan_kitty,       docs::KITTY),
     module!("labwc",       plan_labwc,       docs::LABWC),
     module!("lucent",      plan_lucent,      docs::LUCENT),
@@ -913,6 +915,13 @@ fn plan_tofi(c: &Ctx, p: &mut Plan) -> Result<()> {
         format!("include = {}", theme.display()),
         ("#", ""),
     );
+    Ok(())
+}
+
+fn plan_slurp(c: &Ctx, p: &mut Plan) -> Result<()> {
+    // slurp has no config file, only flags, so this is a line of them for the
+    // caller to splice in: slurp $(cat ~/.config/slurp/args).
+    c.render_to(p, "slurp", ".config/slurp/args")?;
     Ok(())
 }
 
@@ -1996,6 +2005,17 @@ those variables; anything set after the import wins.
 
 @bg carries coat's popups opacity. Nothing to reload: rofi reads its
 config on each launch.
+"##;
+
+    pub const SLURP: &str = r##"
+Writes ~/.config/slurp/args: one line of slurp flags (dimmed base00
+backdrop, 1 px base0D border, no fill). No -F: the font name has spaces,
+which the unquoted splice below would split. slurp reads no
+config file, so splice it into the command line:
+
+    grim -g "$(slurp $(cat ~/.config/slurp/args))" shot.png
+
+Nothing to reload: slurp takes the flags on each run.
 "##;
 
     pub const TOFI: &str = r##"
