@@ -80,7 +80,7 @@ icon_theme = ""
 urgency = "critical"
 theme = { border = "#{{ base08 }}80", border_top = "#{{ base08 }}B3" }
 
-# The OSD is a slim pill with a white-ish level, as on macOS.
+# The OSD is plain: opaque, a solid base03 rim, square like mango.
 [[rule]]
 app_name = "osd"
-theme = { radius = 24, padding = 12, progress_fill = "#{{ base05 }}" }
+theme = { background = "#{{ base00 }}", border = "#{{ base03 }}", border_top = "#{{ base03 }}", radius = 0, padding = 12, progress_track = "#{{ base03 }}", progress_fill = "#{{ base0D }}", low_opacity = 100 }

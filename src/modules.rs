@@ -49,6 +49,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("ghostty",   "ghostty.tera"),
     tpl!("hyprland",  "hyprland.tera"),
     tpl!("hyprlock",  "hyprlock.tera"),
+    tpl!("rofi",      "rofi.tera"),
     tpl!("gtk",       "gtk.tera"),
     tpl!("imv",       "imv.tera"),
     tpl!("kitty",     "kitty.tera"),
@@ -408,6 +409,7 @@ pub static MODULES: &[Module] = &[
     module!("hyprland",    plan_hyprland,    docs::HYPRLAND),
     module!("hyprlock",    plan_hyprlock,    docs::HYPRLOCK),
     module!("imv",         plan_imv,         docs::IMV),
+    module!("rofi",        plan_rofi,        docs::ROFI),
     module!("kitty",       plan_kitty,       docs::KITTY),
     module!("labwc",       plan_labwc,       docs::LABWC),
     module!("lucent",      plan_lucent,      docs::LUCENT),
@@ -884,6 +886,18 @@ fn plan_fuzzel(c: &Ctx, p: &mut Plan) -> Result<()> {
         c.path(".config/fuzzel/fuzzel.ini"),
         format!("include={}", theme.display()),
         ("#", ""),
+    );
+    Ok(())
+}
+
+fn plan_rofi(c: &Ctx, p: &mut Plan) -> Result<()> {
+    let theme = c.render_to(p, "rofi", ".config/rofi/coat-theme.rasi")?;
+    // Variables only, so the import goes on top and config.rasi's layout can use
+    // them. Nothing to reload: rofi reads its config on each launch.
+    p.include(
+        c.path(".config/rofi/config.rasi"),
+        format!("@import \"{}\"", theme.display()),
+        ("//", ""),
     );
     Ok(())
 }
@@ -1958,6 +1972,16 @@ anything set below it in fuzzel.ini wins.
 
 fuzzel colours are bare 8-digit hex (rrggbbaa) with NO leading
 '#'. Nothing to reload: fuzzel reads its config on each launch.
+"##;
+
+    pub const ROFI: &str = r##"
+Writes ~/.config/rofi/coat-theme.rasi (font + colour variables: @bg,
+@bg-solid, @fg, @dim, @accent, @urgent) and adds an @import line for it
+to the top of config.rasi on first apply. The layout in config.rasi uses
+those variables; anything set after the import wins.
+
+@bg carries coat's popups opacity. Nothing to reload: rofi reads its
+config on each launch.
 "##;
 
     pub const GTK: &str = r##"
