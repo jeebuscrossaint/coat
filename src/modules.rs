@@ -50,6 +50,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("hyprland",  "hyprland.tera"),
     tpl!("hyprlock",  "hyprlock.tera"),
     tpl!("rofi",      "rofi.tera"),
+    tpl!("tofi",      "tofi.tera"),
     tpl!("gtk",       "gtk.tera"),
     tpl!("imv",       "imv.tera"),
     tpl!("kitty",     "kitty.tera"),
@@ -410,6 +411,7 @@ pub static MODULES: &[Module] = &[
     module!("hyprlock",    plan_hyprlock,    docs::HYPRLOCK),
     module!("imv",         plan_imv,         docs::IMV),
     module!("rofi",        plan_rofi,        docs::ROFI),
+    module!("tofi",        plan_tofi,        docs::TOFI),
     module!("kitty",       plan_kitty,       docs::KITTY),
     module!("labwc",       plan_labwc,       docs::LABWC),
     module!("lucent",      plan_lucent,      docs::LUCENT),
@@ -898,6 +900,18 @@ fn plan_rofi(c: &Ctx, p: &mut Plan) -> Result<()> {
         c.path(".config/rofi/config.rasi"),
         format!("@import \"{}\"", theme.display()),
         ("//", ""),
+    );
+    Ok(())
+}
+
+fn plan_tofi(c: &Ctx, p: &mut Plan) -> Result<()> {
+    let theme = c.render_to(p, "tofi", ".config/tofi/coat-theme")?;
+    // tofi includes in place, so the line goes on top and the user's config
+    // after it wins. Nothing to reload: tofi reads its config on each launch.
+    p.include(
+        c.path(".config/tofi/config"),
+        format!("include = {}", theme.display()),
+        ("#", ""),
     );
     Ok(())
 }
@@ -1982,6 +1996,13 @@ those variables; anything set after the import wins.
 
 @bg carries coat's popups opacity. Nothing to reload: rofi reads its
 config on each launch.
+"##;
+
+    pub const TOFI: &str = r##"
+Writes ~/.config/tofi/coat-theme (font + colours) and adds an include
+line for it to the top of ~/.config/tofi/config on first apply, so
+anything set below it wins. The background carries coat's popups
+opacity. Nothing to reload: tofi reads its config on each launch.
 "##;
 
     pub const GTK: &str = r##"
