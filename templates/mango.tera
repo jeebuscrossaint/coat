@@ -13,10 +13,9 @@
 # base00 -- the root/background colour, visible where no window is.
 root_color=0x{{ base00 }}ff
 
-# base03 for unfocused, base05 for focused: the same pairing dwl used, and the
-# only two slots that are legible on base00 across every base16 scheme.
+# base03 for unfocused, base0D for focused: rofi's dim frame and accent bar.
 border_color=0x{{ base03 }}ff
-focus_color=0x{{ base05 }}ff
+focus_color=0x{{ base0D }}ff
 
 # base08 -- urgent.
 urgent_color=0x{{ base08 }}ff

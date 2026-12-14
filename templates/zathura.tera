@@ -16,7 +16,7 @@ set notification-warning-fg     "#{{ base00 }}" # base00
 set notification-bg             "#{{ base0B }}" # base0B - green
 set notification-fg             "#{{ base00 }}" # base00
 
-set completion-group-bg         "#{{ base01 }}" # base01
+set completion-group-bg         "#{{ base00 }}" # base00
 set completion-group-fg         "#{{ base0D }}" # base0D - blue
 set completion-bg               "#{{ base00 }}" # base00
 set completion-fg               "#{{ base05 }}" # base05
@@ -29,11 +29,11 @@ set index-fg                    "#{{ base05 }}" # base05
 set index-active-bg             "#{{ base0D }}" # base0D - blue
 set index-active-fg             "#{{ base00 }}" # base00
 
-set inputbar-bg                 "#{{ base01 }}" # base01
+set inputbar-bg                 "#{{ base00 }}" # base00
 set inputbar-fg                 "#{{ base05 }}" # base05
 
-set statusbar-bg                "#{{ base01 }}" # base01
-set statusbar-fg                "#{{ base05 }}" # base05
+set statusbar-bg                "#{{ base00 }}" # base00
+set statusbar-fg                "#{{ base03 }}" # base03 - dim, like rofi's counter
 
 set highlight-color             "#{{ base0A }}" # base0A - yellow
 set highlight-active-color      "#{{ base0D }}" # base0D - blue

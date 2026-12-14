@@ -21,7 +21,6 @@ honor_app_timeouts = true
 body_lines = 4
 
 [layout]
-# macOS: notifications stack down from the top-right corner.
 anchor = "top-right"
 width = 360
 gap = 10
@@ -36,7 +35,6 @@ left = 12
 [osd]
 enabled = true
 timeout = 1200
-# macOS Tahoe puts the volume/brightness pill top-right, under the menu bar.
 anchor = "top-right"
 width = 260
 # Off: `osd` drives the backlight itself and already stops short of 0.
@@ -49,38 +47,27 @@ bottom = 12
 left = 12
 
 [theme]
-# macOS notification glass: translucent over Hyprland's blur, a hairline rim,
-# no accent stripe, the app name small and dim over a semibold title.
-# Alpha is fixed rather than taken from opacity.popups: the look depends on
-# blur showing through.
-preset = "{% if is_dark %}midnight-bloom{% else %}light{% endif %}"
-font = "{% if font_sansserif %}{{ font_sansserif }}{% else %}{{ font_monospace }}{% endif %}"
-app_name_size = {{ font_size_popups - 3 }}
+# The rofi look: opaque base00, a square base03 hairline, monospace, the app
+# name in the accent like rofi's prompt. No icon theme override, no stripe.
+preset = "opaque"
+font = "{{ font_monospace }}"
+app_name_size = {{ font_size_popups - 1 }}
 summary_size = {{ font_size_popups }}
 body_size = {{ font_size_popups - 1 }}
-background = "#{{ base00 }}B8"
-border = "#{{ base05 }}14"
-border_top = "#{{ base05 }}24"
+background = "#{{ base00 }}"
+border = "#{{ base03 }}"
+border_top = "#{{ base03 }}"
 border_width = 1
-radius = 20
-padding = 14
-app_name = "#{{ base05 }}80"
+radius = 0
+padding = 12
+app_name = "#{{ base0D }}"
 summary = "#{{ base05 }}"
-body = "#{{ base05 }}CC"
+body = "#{{ base05 }}"
 accent = "#{{ base0D }}"
 accent_width = 0
-progress_track = "#{{ base05 }}26"
-progress_fill = "#{{ base05 }}"
+progress_track = "#{{ base03 }}"
+progress_fill = "#{{ base0D }}"
 critical = "#{{ base08 }}"
 low_opacity = 70
-icon_size = 38
+icon_size = 32
 icon_theme = ""
-
-[[rule]]
-urgency = "critical"
-theme = { border = "#{{ base08 }}80", border_top = "#{{ base08 }}B3" }
-
-# The OSD is plain: opaque, a solid base03 rim, square like mango.
-[[rule]]
-app_name = "osd"
-theme = { background = "#{{ base00 }}", border = "#{{ base03 }}", border_top = "#{{ base03 }}", radius = 0, padding = 12, progress_track = "#{{ base03 }}", progress_fill = "#{{ base0D }}", low_opacity = 100 }
