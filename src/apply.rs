@@ -213,6 +213,25 @@ fn with_ini_keys(original: &str, edits: &[IniEdit]) -> String {
     for (section, key, value) in edits {
         let header = format!("[{}]", section);
         let line = format!("{}={}", key, value);
+        // An empty section is the top level, before any header: TOML's root
+        // table, which Strata's settings.toml is all of.
+        if section.is_empty() {
+            let end = lines
+                .iter()
+                .position(|l| l.trim_start().starts_with('['))
+                .unwrap_or(lines.len());
+            let existing = (0..end).find(|&i| {
+                lines[i].split_once('=').is_some_and(|(k, _)| k.trim() == *key)
+            });
+            match existing {
+                Some(i) => lines[i] = line,
+                None => {
+                    let at = (0..end).rev().find(|&i| lines[i].contains('=')).map_or(0, |i| i + 1);
+                    lines.insert(at, line);
+                }
+            }
+            continue;
+        }
         let Some(start) = lines.iter().position(|l| l.trim() == header) else {
             if lines.last().is_some_and(|l| !l.trim().is_empty()) {
                 lines.push(String::new());
@@ -526,6 +545,16 @@ mod tests {
         ];
         let out = with_ini_keys("[A]\nk=old\nkeep=1\n\n[C]\nz=0\n", &edits);
         assert_eq!(out, "[A]\nk=new\nkeep=1\nadded=1\n\n[C]\nz=0\n\n[B]\nx=y\n");
+    }
+
+    #[test]
+    fn ini_keys_top_level() {
+        let edits = vec![
+            ("".into(), "font".into(), "\"B\"".into()),
+            ("".into(), "added".into(), "1".into()),
+        ];
+        let out = with_ini_keys("# c\nfont = \"A\"\nkeep = 1\n\n[[tabs]]\nfont = 9\n", &edits);
+        assert_eq!(out, "# c\nfont=\"B\"\nkeep = 1\nadded=1\n\n[[tabs]]\nfont = 9\n");
     }
 
     #[test]

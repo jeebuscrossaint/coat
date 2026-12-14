@@ -706,6 +706,23 @@ fn plan_strata(c: &Ctx, p: &mut Plan) -> Result<()> {
     // Strata watches its themes directory and re-applies the selected theme
     // when the file changes, so there is nothing to signal.
     c.render_to(p, "strata", ".config/strata/themes/coat.toml")?;
+
+    // Font and opacity live in settings.toml, which Strata's GUI rewrites, so
+    // coat sets just its keys there. Strata has no font size setting.
+    let mut keys = Vec::new();
+    if !c.config.font_sansserif().is_empty() {
+        keys.push(("interface_font", format!("\"{}\"", c.config.font_sansserif())));
+    }
+    let op = c.config.opacity_applications();
+    keys.push(("transparency_enabled", (op < 1.0).to_string()));
+    if op < 1.0 {
+        let pct = ((1.0 - op) * 100.0).round() as u32;
+        keys.push(("background_transparency", pct.to_string()));
+    }
+    p.ini.push((
+        c.path(".config/strata/settings.toml"),
+        keys.into_iter().map(|(k, v)| (String::new(), k.to_string(), v)).collect(),
+    ));
     Ok(())
 }
 
@@ -1966,6 +1983,10 @@ it to import ./dotfiles.json.
 Writes ~/.config/strata/themes/coat.toml, which Strata re-reads live.
 Select it once: Settings > Appearance > Your themes > coat, or
 theme = "coat" in ~/.config/strata/settings.toml.
+
+Also sets interface_font (font.sansserif) and transparency_enabled /
+background_transparency (opacity.applications) in settings.toml, leaving
+its other keys alone. Strata has no font size setting.
 "##;
 
     pub const LUCENT: &str = r##"
