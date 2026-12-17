@@ -255,7 +255,7 @@ across a theme change.
 | Compositor | mango, hyprland |
 | Screen locker | swaylock |
 | Launcher | fuzzel |
-| Notifications | dunst |
+| Notifications | dunst, mako |
 | System | gtk, qt, xresources |
 | Utilities | bat, btop, lsd, fastfetch, zathura, imv, mpv, satty, conky |
 | Browser | qutebrowser |

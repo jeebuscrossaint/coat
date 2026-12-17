@@ -160,6 +160,13 @@ later-sorting drop-in such as `99-mine.conf`.
 > `/etc/dunst/dunstrc`) — otherwise the base config would resolve to `/etc` and
 > the drop-in would never be read.
 
+### mako
+
+Writes `~/.config/mako/coat-theme` (colours, font, popups opacity, and the
+`format=` line, which carries the accent colour) and adds
+`include=~/.config/mako/coat-theme` to the top of `~/.config/mako/config` on
+first apply. Lines after the include win. Runs `makoctl reload`.
+
 ### gtk
 
 Writes `coat-theme.css` into `~/.config/gtk-3.0/` and `~/.config/gtk-4.0/`, and

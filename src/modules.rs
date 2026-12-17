@@ -56,6 +56,7 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("imv",       "imv.tera"),
     tpl!("kitty",     "kitty.tera"),
     tpl!("lucent",    "lucent.tera"),
+    tpl!("mako",      "mako.tera"),
     tpl!("labwc",     "labwc.tera"),
     tpl!("labwc-rc",  "labwc-rc.tera"),
     tpl!("micro",     "micro.tera"),
@@ -418,6 +419,7 @@ pub static MODULES: &[Module] = &[
     module!("labwc",       plan_labwc,       docs::LABWC),
     module!("lucent",      plan_lucent,      docs::LUCENT),
     module!("lsd",         plan_lsd,         docs::LSD),
+    module!("mako",        plan_mako,        docs::MAKO),
     module!("mango",       plan_mango,       docs::MANGO),
     module!("micro",       plan_micro,       docs::MICRO),
     module!("mpv",         plan_mpv,         docs::MPV),
@@ -723,6 +725,19 @@ fn plan_strata(c: &Ctx, p: &mut Plan) -> Result<()> {
         c.path(".config/strata/settings.toml"),
         keys.into_iter().map(|(k, v)| (String::new(), k.to_string(), v)).collect(),
     ));
+    Ok(())
+}
+
+fn plan_mako(c: &Ctx, p: &mut Plan) -> Result<()> {
+    let theme = c.render_to(p, "mako", ".config/mako/coat-theme")?;
+    // On top, so the config's own lines and criteria after it win. A mako that
+    // is not running yet reads both when D-Bus starts it.
+    p.include(
+        c.path(".config/mako/config"),
+        format!("include={}", theme.display()),
+        ("#", ""),
+    );
+    p.reload("makoctl reload 2>/dev/null || true");
     Ok(())
 }
 
@@ -1993,6 +2008,13 @@ its other keys alone. Strata has no font size setting.
 Writes the whole ~/.config/lucent/config.toml (Lucent has no include),
 layout and OSD placement included, then stops Lucent so the next popup
 starts a fresh one with the new colours.
+"##;
+
+    pub const MAKO: &str = r##"
+Writes ~/.config/mako/coat-theme (colours, font, popups opacity, the
+format line with the accent-coloured app name) and adds an include=
+line for it to the top of ~/.config/mako/config on first apply, so
+anything set below it wins. Runs `makoctl reload`.
 "##;
 
     pub const FASTFETCH: &str = r##"
