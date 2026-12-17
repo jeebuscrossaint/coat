@@ -55,7 +55,6 @@ static TEMPLATES: &[(&str, &str)] = &[
     tpl!("gtk",       "gtk.tera"),
     tpl!("imv",       "imv.tera"),
     tpl!("kitty",     "kitty.tera"),
-    tpl!("lucent",    "lucent.tera"),
     tpl!("mako",      "mako.tera"),
     tpl!("labwc",     "labwc.tera"),
     tpl!("labwc-rc",  "labwc-rc.tera"),
@@ -417,7 +416,6 @@ pub static MODULES: &[Module] = &[
     module!("slurp",       plan_slurp,       docs::SLURP),
     module!("kitty",       plan_kitty,       docs::KITTY),
     module!("labwc",       plan_labwc,       docs::LABWC),
-    module!("lucent",      plan_lucent,      docs::LUCENT),
     module!("lsd",         plan_lsd,         docs::LSD),
     module!("mako",        plan_mako,        docs::MAKO),
     module!("mango",       plan_mango,       docs::MANGO),
@@ -738,35 +736,6 @@ fn plan_mako(c: &Ctx, p: &mut Plan) -> Result<()> {
         ("#", ""),
     );
     p.reload("makoctl reload 2>/dev/null || true");
-    Ok(())
-}
-
-fn plan_lucent(c: &Ctx, p: &mut Plan) -> Result<()> {
-    c.render_to(p, "lucent", ".config/lucent/config.toml")?;
-    // Lucent reads its config only at start, and stays up while popups show or
-    // within idle_grace. Stopping it makes D-Bus start a fresh one for the next
-    // popup, with the new colours. Done before coat returns, not with the
-    // backgrounded reloads: a `coat set && notify-send` otherwise reached the old
-    // Lucent first whenever one was still up, so every other switch kept the
-    // previous colours.
-    p.after.push(Box::new(|changed| {
-        if changed {
-            let _ = std::process::Command::new("pkill").args(["-x", "lucent"]).status();
-            for _ in 0..40 {
-                let alive = std::process::Command::new("pgrep")
-                    .args(["-x", "lucent"])
-                    .stdout(std::process::Stdio::null())
-                    .status()
-                    .map(|s| s.success())
-                    .unwrap_or(false);
-                if !alive {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(25));
-            }
-        }
-        Ok(())
-    }));
     Ok(())
 }
 
@@ -2004,11 +1973,6 @@ background_transparency (opacity.applications) in settings.toml, leaving
 its other keys alone. Strata has no font size setting.
 "##;
 
-    pub const LUCENT: &str = r##"
-Writes the whole ~/.config/lucent/config.toml (Lucent has no include),
-layout and OSD placement included, then stops Lucent so the next popup
-starts a fresh one with the new colours.
-"##;
 
     pub const MAKO: &str = r##"
 Writes ~/.config/mako/coat-theme (colours, font, popups opacity, the
