@@ -111,11 +111,6 @@ fn print_dry(app: &str, outcome: &apply::Outcome) {
     }
     println!("{}", style(app).bold());
     for change in &outcome.changed {
-        if let Some(src) = &change.copied_from {
-            let mark = if change.old.is_some() { style("~").yellow() } else { style("+").green() };
-            println!("  {} {}  {}", mark, change.path.display(), style(format!("(copy of {})", src.display())).dim());
-            continue;
-        }
         let Some(old) = &change.old else {
             println!(
                 "  {} {}  {}",

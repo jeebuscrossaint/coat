@@ -39,41 +39,25 @@ macro_rules! tpl {
 static TEMPLATES: &[(&str, &str)] = &[
     tpl!("bat",       "bat.tera"),
     tpl!("btop",      "btop.tera"),
-    tpl!("dunst",     "dunst.tera"),
-    tpl!("dwl",       "dwl.tera"),
     tpl!("conky",     "conky.tera"),
     tpl!("rainmeter", "rainmeter.tera"),
-    tpl!("fastfetch", "fastfetch.tera"),
     tpl!("fish",      "fish.tera"),
-    tpl!("fuzzel",    "fuzzel.tera"),
-    tpl!("ghostty",   "ghostty.tera"),
-    tpl!("hyprland",  "hyprland.tera"),
     tpl!("hyprlock",  "hyprlock.tera"),
-    tpl!("rofi",      "rofi.tera"),
     tpl!("tofi",      "tofi.tera"),
     tpl!("slurp",     "slurp.tera"),
     tpl!("gtk",       "gtk.tera"),
     tpl!("imv",       "imv.tera"),
     tpl!("kitty",     "kitty.tera"),
     tpl!("mako",      "mako.tera"),
-    tpl!("labwc",     "labwc.tera"),
-    tpl!("labwc-rc",  "labwc-rc.tera"),
     tpl!("micro",     "micro.tera"),
     tpl!("lsd",       "lsd.tera"),
     tpl!("mango",     "mango.tera"),
     tpl!("mpv",       "mpv.tera"),
-    tpl!("niri",      "niri.tera"),
     tpl!("qtct",      "qtct.tera"),
-    tpl!("qutebrowser","qutebrowser.tera"),
     tpl!("satty",     "satty.tera"),
     tpl!("strata",    "strata.tera"),
-    tpl!("vicinae",   "vicinae.tera"),
-    tpl!("swaylock",  "swaylock.tera"),
     tpl!("vesktop",   "vesktop.tera"),
-    tpl!("xresources","xresources.tera"),
-    tpl!("yapfast",   "yapfast.tera"),
     tpl!("zathura",   "zathura.tera"),
-    tpl!("zed",       "zed.tera"),
 ];
 
 // ── Tera setup ─────────────────────────────────────────────────────────────
@@ -119,35 +103,6 @@ fn engine() -> Tera {
     }
 
     tera.register_filter("lower_hex", |v: &str, _: Kwargs, _: &State| v.to_lowercase());
-
-    // readable(on=[base00, base01]): the colour, lifted until it reads at
-    // `floor` (WCAG ratio, 4.5 by default) on every surface named. For apps
-    // that refuse a theme whose text doesn't (Yapfast). A colour that already
-    // clears it comes back unchanged.
-    #[derive(serde::Deserialize)]
-    struct Readable {
-        on: Vec<String>,
-        floor: Option<f64>,
-    }
-    tera.register_filter("readable", |v: &str, kwargs: Kwargs, _: &State| {
-        let r = kwargs.deserialize::<Readable>()?;
-        Ok::<_, tera::Error>(crate::normalize::readable(v, &r.on, r.floor.unwrap_or(4.5)))
-    });
-
-    // surface(page=base00, text=base05): the colour as a surface next to
-    // `page`, kept unless no text colour could read on both it and the page,
-    // in which case it is pulled toward the page until one can. For the same
-    // apps, and for schemes whose base01..base03 are not a neutral ramp.
-    #[derive(serde::Deserialize)]
-    struct Surface {
-        page: String,
-        text: String,
-        floor: Option<f64>,
-    }
-    tera.register_filter("surface", |v: &str, kwargs: Kwargs, _: &State| {
-        let s = kwargs.deserialize::<Surface>()?;
-        Ok::<_, tera::Error>(crate::normalize::surface(v, &s.page, &s.text, s.floor.unwrap_or(4.5)))
-    });
 
     tera
 }
@@ -401,41 +356,26 @@ pub static MODULES: &[Module] = &[
     module!("btop",        plan_btop,        docs::BTOP),
     module!("colors",      plan_colors,      docs::COLORS),
     module!("conky",       plan_conky,       docs::CONKY),
-    module!("dunst",       plan_dunst,       docs::DUNST),
-    module!("dwl",         plan_dwl,         docs::DWL),
-    module!("fastfetch",   plan_fastfetch,   docs::FASTFETCH),
     module!("fish",        plan_fish,        docs::FISH),
-    module!("fuzzel",      plan_fuzzel,      docs::FUZZEL),
-    module!("ghostty",     plan_ghostty,     docs::GHOSTTY),
     module!("gtk",         plan_gtk,         docs::GTK),
-    module!("hyprland",    plan_hyprland,    docs::HYPRLAND),
     module!("hyprlock",    plan_hyprlock,    docs::HYPRLOCK),
     module!("imv",         plan_imv,         docs::IMV),
-    module!("rofi",        plan_rofi,        docs::ROFI),
     module!("tofi",        plan_tofi,        docs::TOFI),
     module!("slurp",       plan_slurp,       docs::SLURP),
     module!("kitty",       plan_kitty,       docs::KITTY),
-    module!("labwc",       plan_labwc,       docs::LABWC),
     module!("lsd",         plan_lsd,         docs::LSD),
     module!("mako",        plan_mako,        docs::MAKO),
     module!("mango",       plan_mango,       docs::MANGO),
     module!("micro",       plan_micro,       docs::MICRO),
     module!("mpv",         plan_mpv,         docs::MPV),
-    module!("niri",        plan_niri,        docs::NIRI),
     module!("qt", ["qt5ct", "qt6ct"], plan_qt, docs::QT),
-    module!("qutebrowser", plan_qutebrowser, docs::QUTEBROWSER),
     module!("rainmeter",   plan_rainmeter,   docs::RAINMETER),
     module!("satty",       plan_satty,       docs::SATTY),
     module!("strata",      plan_strata,      docs::STRATA),
-    module!("vicinae",     plan_vicinae,     docs::VICINAE),
-    module!("swaylock",    plan_swaylock,    docs::SWAYLOCK),
     module!("tty", ["console", "vt"], plan_tty, docs::TTY, Some(&crate::setup::TTY)),
     module!("vesktop", ["discord", "vencord"], plan_vesktop, docs::VESKTOP),
     module!("vscode",      plan_vscode,      docs::VSCODE),
-    module!("xresources",  plan_xresources,  docs::XRESOURCES),
-    module!("yapfast",     plan_yapfast,     docs::YAPFAST),
     module!("zathura",     plan_zathura,     docs::ZATHURA),
-    module!("zed",         plan_zed,         docs::ZED),
 ];
 
 /// The module `name` names, by its own name or an alias.
@@ -645,63 +585,6 @@ fn plan_btop(c: &Ctx, p: &mut Plan) -> Result<()> {
     Ok(())
 }
 
-fn plan_dunst(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // dunst reads drop-ins only from the `dunstrc.d` sitting next to the FIRST
-    // dunstrc it finds, searching $XDG_CONFIG_HOME before $XDG_CONFIG_DIRS. With
-    // no ~/.config/dunst/dunstrc the base config resolves to /etc/dunst/dunstrc
-    // and our drop-in in ~/.config is never looked at — silently unthemed. So
-    // make sure a user dunstrc exists, seeded from the packaged one. Only read
-    // when it will be used: the packaged file is 20K, read on every apply.
-    let base = c.path(".config/dunst/dunstrc");
-    if !base.exists() {
-        let seed = fs::read_to_string("/etc/dunst/dunstrc").unwrap_or_else(|_| {
-            "# Your dunst config. coat writes only dunstrc.d/50-coat.conf\n\
-             # (colours + font); geometry, timeouts and actions belong here.\n\
-             [global]\n"
-                .to_string()
-        });
-        p.seeds.push((base, seed, false));
-    }
-
-    c.render_to(p, "dunst", ".config/dunst/dunstrc.d/50-coat.conf")?;
-    // Reload rather than kill/respawn: this re-reads dunstrc plus its drop-ins in
-    // place, so the running daemon repaints without dropping its queue.
-    p.reload("dunstctl reload");
-    Ok(())
-}
-
-fn plan_ghostty(c: &Ctx, p: &mut Plan) -> Result<()> {
-    c.render_to(p, "ghostty", ".config/ghostty/coat-theme.ghostty")?;
-    // `?` makes the include optional, so Ghostty still starts before coat runs.
-    p.include(
-        c.path(".config/ghostty/config.ghostty"),
-        "config-file = ?coat-theme.ghostty",
-        ("#", ""),
-    );
-    p.reload("pkill -USR2 -x ghostty");
-    Ok(())
-}
-
-fn plan_vicinae(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // Vicinae rewrites settings.json from its GUI, so it can't be a tracked file.
-    // Seed it to import the tracked dotfiles.json, which selects this theme.
-    let settings = c.path(".config/vicinae/settings.json");
-    if !settings.exists() {
-        p.seeds.push((
-            settings,
-            "{\n  \"$schema\": \"https://vicinae.com/schemas/config.json\",\n  \"imports\": [\"./dotfiles.json\"]\n}\n"
-                .to_string(),
-            false,
-        ));
-    }
-    c.render_to(p, "vicinae", ".local/share/vicinae/themes/coat.toml")?;
-    // Vicinae does not re-read a theme file that changes under it, and setting
-    // the theme it already has is a no-op, so bounce through a built-in one.
-    // Fails quietly when the server is not running.
-    p.reload("vicinae theme set vicinae-dark >/dev/null 2>&1 && vicinae theme set coat >/dev/null 2>&1");
-    Ok(())
-}
-
 fn plan_strata(c: &Ctx, p: &mut Plan) -> Result<()> {
     // Strata watches its themes directory and re-applies the selected theme
     // when the file changes, so there is nothing to signal.
@@ -882,31 +765,6 @@ fn plan_colors(c: &Ctx, p: &mut Plan) -> Result<()> {
     Ok(())
 }
 
-fn plan_fuzzel(c: &Ctx, p: &mut Plan) -> Result<()> {
-    let theme = c.render_to(p, "fuzzel", ".config/fuzzel/coat-theme.ini")?;
-    // fuzzel resolves an include where the line appears, so this belongs at the
-    // top of fuzzel.ini and anything after it wins. Nothing to reload: fuzzel is
-    // not a daemon, it reads its config on each launch.
-    p.include(
-        c.path(".config/fuzzel/fuzzel.ini"),
-        format!("include={}", theme.display()),
-        ("#", ""),
-    );
-    Ok(())
-}
-
-fn plan_rofi(c: &Ctx, p: &mut Plan) -> Result<()> {
-    let theme = c.render_to(p, "rofi", ".config/rofi/coat-theme.rasi")?;
-    // Variables only, so the import goes on top and config.rasi's layout can use
-    // them. Nothing to reload: rofi reads its config on each launch.
-    p.include(
-        c.path(".config/rofi/config.rasi"),
-        format!("@import \"{}\"", theme.display()),
-        ("//", ""),
-    );
-    Ok(())
-}
-
 fn plan_tofi(c: &Ctx, p: &mut Plan) -> Result<()> {
     let theme = c.render_to(p, "tofi", ".config/tofi/coat-theme")?;
     // tofi includes in place, so the line goes on top and the user's config
@@ -1037,106 +895,9 @@ fn plan_mango(c: &Ctx, p: &mut Plan) -> Result<()> {
     Ok(())
 }
 
-fn plan_hyprland(c: &Ctx, p: &mut Plan) -> Result<()> {
-    c.render_to(p, "hyprland", ".config/hypr/coat-colors.lua")?;
-    // Recolours a running session; a no-op when Hyprland is not up.
-    p.reload("hyprctl reload");
-    Ok(())
-}
-
-fn plan_dwl(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // dwl has no config file; its colours come from this one only with the
-    // coat patch applied. Stock dwl dies on SIGUSR1, hence the docs warning.
-    c.render_to(p, "dwl", ".config/dwl/colors")?;
-    p.reload("pkill -USR1 -x dwl");
-    Ok(())
-}
-
-fn plan_niri(c: &Ctx, p: &mut Plan) -> Result<()> {
-    c.render_to(p, "niri", ".config/niri/coat.kdl")?;
-    // `~` rather than a relative path: config.kdl is usually a dotfiles
-    // symlink, and a relative include would resolve beside the link target.
-    // optional=true so the config still loads before the first apply.
-    p.include(
-        c.path(".config/niri/config.kdl"),
-        "include optional=true \"~/.config/niri/coat.kdl\"",
-        ("//", ""),
-    );
-    // No reload: niri watches included files and recolours on its own.
-    Ok(())
-}
-
 fn plan_hyprlock(c: &Ctx, p: &mut Plan) -> Result<()> {
     // hyprlock reads its config at every start, so there is nothing to reload.
     c.render_to(p, "hyprlock", ".config/hypr/hyprlock-colors.conf")?;
-    Ok(())
-}
-
-fn plan_labwc(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // labwc reads themerc and button images only from a theme directory;
-    // themerc in ~/.config/labwc is never looked at.
-    let dir = ".local/share/themes/coat/labwc";
-    c.render_to(p, "labwc", &format!("{dir}/themerc"))?;
-    // Fonts exist only in rc.xml, which has no include. labwc's --merge-config
-    // layers every rc.xml on XDG_CONFIG_DIRS under the user's own, so this one
-    // supplies theme name and fonts without coat touching the tracked file.
-    c.render_to(p, "labwc-rc", ".local/share/coat/labwc/labwc/rc.xml")?;
-
-    // labwc recolours xbm masks only, and a 1-bit 12px disc is jagged, so the
-    // lights are svgs with the colour baked in per apply.
-    let s = &c.scheme;
-    let idle = format!("{}8C", s.base03);
-    for (name, lit, glyph) in [
-        ("close", &s.base08, GLYPH_CLOSE),
-        ("iconify", &s.base0a, GLYPH_ICONIFY),
-        ("max", &s.base0b, GLYPH_MAX),
-        ("max_toggled", &s.base0b, GLYPH_MAX_TOGGLED),
-    ] {
-        for (state, fill, glyph) in [
-            ("-active", lit.as_str(), ""),
-            ("-inactive", idle.as_str(), ""),
-            ("_hover-active", lit.as_str(), glyph),
-            ("_hover-inactive", lit.as_str(), glyph),
-        ] {
-            p.file(c.path(&format!("{dir}/{name}{state}.svg")), traffic_light(fill, glyph));
-        }
-    }
-    // SIGHUP is labwc's reconfigure; a no-op when it is not running.
-    p.reload("pkill -HUP -x labwc");
-    Ok(())
-}
-
-// A 20x28 box, the button size themerc sets, so labwc draws them 1:1.
-const GLYPH_CLOSE: &str = r##"<path d="M7.9 11.9l4.2 4.2M12.1 11.9l-4.2 4.2" stroke="#000" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>"##;
-const GLYPH_ICONIFY: &str = r##"<path d="M7 14h6" stroke="#000" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/>"##;
-const GLYPH_MAX: &str = r##"<path d="M7.4 11.4h3.4l-3.4 3.4zM12.6 16.6h-3.4l3.4-3.4z" fill="#000" fill-opacity=".55"/>"##;
-const GLYPH_MAX_TOGGLED: &str = r##"<path d="M9.6 13.6h-3l3-3zM10.4 14.4h3l-3 3z" fill="#000" fill-opacity=".55"/>"##;
-
-fn traffic_light(fill: &str, glyph: &str) -> String {
-    format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="28" viewBox="0 0 20 28"><circle cx="10" cy="14" r="5.75" fill="#{fill}" stroke="#000" stroke-opacity=".18" stroke-width=".5"/>{glyph}</svg>
-"##
-    )
-}
-
-fn plan_swaylock(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // A FRAGMENT beside the config, never the config itself.
-    //
-    // swaylock reads exactly one file and has no include mechanism, so coat used
-    // to patch the colour keys into ~/.config/swaylock/config in place. That
-    // works, but the file is normally a dotfiles symlink, so every `coat set`
-    // landed as a diff in the user's repo -- the one module left doing it.
-    //
-    // The way out is not an include, it is the command line: every swaylock
-    // config key is also a long flag, and swaylock parses argv AFTER the config
-    // file specifically so flags win (main.c: load_config, then parse_options).
-    // So coat writes `key=value` lines here and the caller turns them into flags:
-    //
-    //     swaylock $(grep -v '^#' ~/.config/swaylock/coat-theme.conf | sed 's/^/--/')
-    //
-    // Nothing to reload: swaylock reads both fresh at every invocation, so the
-    // next lock is already themed.
-    c.render_to(p, "swaylock", ".config/swaylock/coat-theme.conf")?;
     Ok(())
 }
 
@@ -1241,28 +1002,6 @@ fn plan_qt(c: &Ctx, p: &mut Plan) -> Result<()> {
     Ok(())
 }
 
-fn plan_qutebrowser(c: &Ctx, p: &mut Plan) -> Result<()> {
-    c.render_to(p, "qutebrowser", ".config/qutebrowser/coat-theme.py")?;
-
-    // Once a config.py exists, qutebrowser stops reading autoconfig.yml unless the
-    // file says to -- so a config.py holding nothing but coat's include would
-    // silently drop every setting made with :set. Seed it with the load call
-    // before the include goes on top, which also leaves autoconfig.yml winning.
-    let config_py = c.path(".config/qutebrowser/config.py");
-    p.seeds.push((config_py.clone(), "config.load_autoconfig()\n".into(), false));
-    // config.source resolves a relative path against the config directory.
-    p.include(config_py, "config.source('coat-theme.py')", ("#", ""));
-
-    // qutebrowser does not watch its config, but a second `qutebrowser <cmd>`
-    // hands the command to the running instance over IPC. Guarded by pgrep,
-    // because with nothing running that same call opens a browser.
-    p.reload(
-        "pgrep -u \"$(id -u)\" -x qutebrowser >/dev/null \
-         && qutebrowser ':config-source' >/dev/null 2>&1",
-    );
-    Ok(())
-}
-
 fn plan_vesktop(c: &Ctx, p: &mut Plan) -> Result<()> {
     let dirs = [".config/vesktop/themes", ".config/Vencord/themes"];
     let existing: Vec<&str> = dirs.into_iter().filter(|d| c.path(d).is_dir()).collect();
@@ -1272,178 +1011,6 @@ fn plan_vesktop(c: &Ctx, p: &mut Plan) -> Result<()> {
         c.render_to(p, "vesktop", &format!("{}/coat.theme.css", dir))?;
     }
     Ok(())
-}
-
-fn plan_xresources(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // ~/.Xresources is a general-purpose file — DPI, cursor, per-app tweaks — so
-    // coat writes a fragment beside it and adds one #include rather than replacing
-    // whatever was there. The cpp-style include gets an absolute path so it holds
-    // regardless of the directory xrdb runs in.
-    let dest = c.render_to(p, "xresources", ".Xresources.coat")?;
-    let main = c.path(".Xresources");
-    p.include(main.clone(), format!("#include \"{}\"", dest.display()), ("!", ""));
-    p.reload(format!("xrdb -merge {}", main.display()));
-    Ok(())
-}
-
-fn plan_yapfast(c: &Ctx, p: &mut Plan) -> Result<()> {
-    // Yapfast reads themes only from its own store, which `yapfast theme
-    // install` fills from a package folder: so coat owns the folder and hands
-    // it over. The install keeps the id, so a theme chosen once in Settings →
-    // Themes stays chosen and the new colours show on Yapfast's next start.
-    //
-    // A running window has no reload to send it: its single-instance socket
-    // takes only links, and the window-control file that can switch themes
-    // is read only under Yapfast's private test display. What does recolour
-    // it live is starting it with `--theme-dev` on this folder, which watches
-    // theme.json and shows each save; that is the desktop entry's job (see
-    // the docs), since a start while Yapfast runs drops the flag. The install
-    // still runs so a start without it shows the same colours.
-    //
-    // A theme names its fonts as files inside its own folder (a link there is
-    // refused), so coat copies the configured families in, found through
-    // fontconfig. One file per kind of text: the sans family's regular face,
-    // its bold for headings and names, the monospace family's for code.
-    let dir = c.path(".config/yapfast/coat");
-    let mut vars = c.vars.clone();
-    let px = |pt: f64| size_value((pt * 4.0 / 3.0 * 100.0).round() / 100.0);
-    vars.insert("yapfast_body_size", &px(c.config.font_size_desktop()));
-    vars.insert("yapfast_code_size", &px(c.config.font_size_terminal()));
-    let faces = [
-        ("sans", c.config.font_sansserif(), false),
-        ("sans-bold", c.config.font_sansserif(), true),
-        ("mono", c.config.font_monospace(), false),
-    ];
-    let mut bundled: Vec<(PathBuf, String)> = Vec::new();
-    for (name, family, bold) in faces {
-        let rel = match font_file(family, bold) {
-            Ok(None) => String::new(),
-            Ok(Some(src)) => match bundled.iter().find(|(f, _)| *f == src) {
-                // Bold resolved to the regular face: one copy serves both.
-                Some((_, rel)) => rel.clone(),
-                None => {
-                    let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("ttf").to_ascii_lowercase();
-                    let rel = format!("fonts/{name}.{ext}");
-                    p.copies.push((dir.join(&rel), src.clone()));
-                    bundled.push((src, rel.clone()));
-                    rel
-                }
-            },
-            Err(why) => {
-                let note = format!("{family}: {why}, so Yapfast keeps its own font there");
-                if !p.notes.contains(&note) {
-                    p.note(note);
-                }
-                String::new()
-            }
-        };
-        vars.insert(format!("yapfast_font_{}", name.replace('-', "_")), &rel);
-    }
-    // fonts/ is coat's: a copy this apply doesn't make (the font unset, or
-    // swapped for one with the other extension) goes before the install, so
-    // the theme carries only the fonts it names.
-    let fonts = dir.join("fonts");
-    let keep: Vec<PathBuf> = p.copies.iter().map(|(d, _)| d.clone()).collect();
-    p.after.push(Box::new(move |_| {
-        for entry in fs::read_dir(&fonts).into_iter().flatten().flatten() {
-            let path = entry.path();
-            if !keep.contains(&path) {
-                fs::remove_file(&path).with_context(|| format!("Failed to delete {}", path.display()))?;
-            }
-        }
-        Ok(())
-    }));
-    let dest = dir.join("theme.json");
-    p.file(dest, c.render_with("yapfast", &vars)?);
-    p.reload(format!(
-        "command -v yapfast >/dev/null && yapfast theme install '{}'",
-        dir.display()
-    ));
-    Ok(())
-}
-
-/// The font file fontconfig picks for `family` (bold or regular) when it is
-/// one a Yapfast theme can carry; `None` when no family is set or nothing can
-/// look it up. An `Err` says why the file it found won't do.
-fn font_file(family: &str, bold: bool) -> Result<Option<PathBuf>, String> {
-    if family.is_empty() {
-        return Ok(None);
-    }
-    let pattern = format!("{family}:weight={}", if bold { "bold" } else { "regular" });
-    let Ok(out) = std::process::Command::new("fc-match")
-        .args(["-f", "%{family}\n%{file}", &pattern])
-        .output()
-    else {
-        return Ok(None);
-    };
-    let text = String::from_utf8_lossy(&out.stdout);
-    let (families, file) = text.split_once('\n').unwrap_or(("", ""));
-    // fc-match always answers; an answer in another family is a fallback.
-    if !families.split(',').any(|f| f.trim().eq_ignore_ascii_case(family)) {
-        return Err("fontconfig has no such family".into());
-    }
-    let file = PathBuf::from(file);
-    let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-    if ext != "ttf" && ext != "otf" {
-        return Err(format!("{} isn't a .ttf or .otf, the only fonts a theme holds", file.display()));
-    }
-    // Yapfast's own limit on one font in a theme.
-    const MAX: u64 = 4 << 20;
-    match fs::metadata(&file) {
-        Ok(m) if m.len() > MAX => Err(format!("{} is over the 4 MiB a theme's font may be", file.display())),
-        Ok(_) => Ok(Some(file)),
-        Err(e) => Err(format!("{}: {e}", file.display())),
-    }
-}
-
-fn plan_zed(c: &Ctx, p: &mut Plan) -> Result<()> {
-    c.render_to(p, "zed", ".config/zed/themes/coat.json")?;
-    let path = c.path(".config/zed/settings.json");
-    if let Some(text) = zed_settings(&c.config, &path)? {
-        p.merged.push((path, text));
-    }
-    Ok(())
-}
-
-/// `path`'s settings with coat's fonts merged in, or `None` when they already
-/// hold them. A theme cannot carry fonts, so they go here. Zed sizes are
-/// pixels, coat's points. Rewriting drops JSONC comments, so an unchanged
-/// file is left alone rather than rewritten for nothing.
-fn zed_settings(config: &crate::config::CoatConfig, path: &Path) -> Result<Option<String>> {
-    let original = if path.exists() { read_json_settings(path)? } else { serde_json::Map::new() };
-    let mut settings = original.clone();
-
-    let px = |pt: f64| (pt * 4.0 / 3.0 * 100.0).round() / 100.0;
-    let text = px(config.font_size_terminal());
-    let ui = px(config.font_size_desktop());
-    let mono = config.font_monospace();
-    let sans = config.font_sansserif();
-
-    settings.insert("buffer_font_size".to_string(), serde_json::json!(text));
-    settings.insert("ui_font_size".to_string(), serde_json::json!(ui));
-    if !mono.is_empty() {
-        settings.insert("buffer_font_family".to_string(), JsonValue::String(mono.to_string()));
-    }
-    if !sans.is_empty() {
-        settings.insert("ui_font_family".to_string(), JsonValue::String(sans.to_string()));
-    }
-
-    // The terminal falls back to the buffer font, but only where the user has
-    // not set its own; set it so `font.sizes.terminal` always reaches it.
-    let terminal = settings
-        .entry("terminal".to_string())
-        .or_insert_with(|| JsonValue::Object(serde_json::Map::new()));
-    if let JsonValue::Object(t) = terminal {
-        t.insert("font_size".to_string(), serde_json::json!(text));
-        if !mono.is_empty() {
-            t.insert("font_family".to_string(), JsonValue::String(mono.to_string()));
-        }
-    }
-
-    if settings == original {
-        return Ok(None);
-    }
-    serde_json::to_string_pretty(&settings).map(Some).context("Failed to serialize settings.json")
 }
 
 fn plan_zathura(c: &Ctx, p: &mut Plan) -> Result<()> {
@@ -1528,11 +1095,6 @@ fn plan_tty(c: &Ctx, p: &mut Plan) -> Result<()> {
         "for t in /dev/tty[0-9]*; do [ -O \"$t\" ] && [ -w \"$t\" ] && cat '{}' > \"$t\"; done",
         esc_path.display()
     ));
-    Ok(())
-}
-
-fn plan_fastfetch(c: &Ctx, p: &mut Plan) -> Result<()> {
-    c.render_to(p, "fastfetch", ".config/fastfetch/config.jsonc")?;
     Ok(())
 }
 
@@ -1931,38 +1493,6 @@ Alpha is opacity.desktop as 0-255. coat runs `Rainmeter.exe !Refresh *`
 after writing, only if Rainmeter is already running.
 "##;
 
-    pub const DUNST: &str = r##"
-Writes the drop-in ~/.config/dunst/dunstrc.d/50-coat.conf
-(colours + font) and runs `dunstctl reload`. Your dunstrc —
-geometry, timeouts, icons, mouse actions — is left alone.
-
-Drop-ins apply after the base config in lexical order, last
-winning, so override coat with e.g. 99-mine.conf.
-
-Note: dunst only reads the dunstrc.d next to the FIRST dunstrc
-it finds, so coat creates ~/.config/dunst/dunstrc if missing —
-otherwise the base would resolve to /etc and the drop-in would
-never be read.
-
-If it doesn't reload, run manually:
-  dunstctl reload
-"##;
-
-    pub const GHOSTTY: &str = r##"
-Writes ~/.config/ghostty/coat-theme.ghostty (colours, font, opacity) and
-adds `config-file = ?coat-theme.ghostty` to config.ghostty. Ghostty loads
-it after the file that names it, so it wins. Open windows reload on
-SIGUSR2, which coat sends.
-"##;
-
-    pub const VICINAE: &str = r##"
-Writes ~/.local/share/vicinae/themes/coat.toml and re-selects it
-(`vicinae theme set`), since Vicinae does not reload a changed theme file.
-Select it with "theme": {"dark": {"name": "coat"}, "light": {"name": "coat"}}
-in your config. If ~/.config/vicinae/settings.json is missing, coat seeds
-it to import ./dotfiles.json.
-"##;
-
     pub const STRATA: &str = r##"
 Writes ~/.config/strata/themes/coat.toml, which Strata re-reads live.
 Select it once: Settings > Appearance > Your themes > coat, or
@@ -1981,10 +1511,6 @@ line for it to the top of ~/.config/mako/config on first apply, so
 anything set below it wins. Runs `makoctl reload`.
 "##;
 
-    pub const FASTFETCH: &str = r##"
-config.jsonc is written whole. Just run `fastfetch`.
-"##;
-
     pub const FISH: &str = r##"
 To activate the fish theme:
 
@@ -1993,25 +1519,6 @@ To activate the fish theme:
 Or add to ~/.config/fish/config.fish:
 
   fish_config theme choose coat
-"##;
-
-    pub const FUZZEL: &str = r##"
-Writes ~/.config/fuzzel/coat-theme.ini (colours + font) and adds an
-include= line for it to the top of fuzzel.ini on first apply, so
-anything set below it in fuzzel.ini wins.
-
-fuzzel colours are bare 8-digit hex (rrggbbaa) with NO leading
-'#'. Nothing to reload: fuzzel reads its config on each launch.
-"##;
-
-    pub const ROFI: &str = r##"
-Writes ~/.config/rofi/coat-theme.rasi (font + colour variables: @bg,
-@bg-solid, @fg, @dim, @accent, @urgent) and adds an @import line for it
-to the top of config.rasi on first apply. The layout in config.rasi uses
-those variables; anything set after the import wins.
-
-@bg carries coat's popups opacity. Nothing to reload: rofi reads its
-config on each launch.
 "##;
 
     pub const SLURP: &str = r##"
@@ -2042,26 +1549,6 @@ Theme and fonts are set via gsettings automatically.
 
 Ensure 'adw-gtk3' and 'adw-gtk3-dark' are installed.
 Some apps may require a restart.
-"##;
-
-    pub const HYPRLAND: &str = r##"
-Writes ~/.config/hypr/coat-colors.lua and runs `hyprctl reload`, so a
-running session recolours in place. Load the file from your Hyprland
-config to use its colours.
-"##;
-
-    pub const LABWC: &str = r##"
-Writes a labwc theme to ~/.local/share/themes/coat/labwc/: themerc plus
-macOS traffic-light svgs (scheme red/yellow/green, grey when unfocused,
-glyphs on hover). Select it with <theme><name>coat</name>.
-
-Fonts live only in rc.xml, so coat also writes
-~/.local/share/coat/labwc/labwc/rc.xml. labwc picks it up when started as
-
-  XDG_CONFIG_DIRS=$HOME/.local/share/coat/labwc:/etc/xdg labwc -m
-
-Your own ~/.config/labwc/rc.xml still wins any key it sets. A running
-labwc reconfigures on apply (SIGHUP).
 "##;
 
     pub const HYPRLOCK: &str = r##"
@@ -2101,27 +1588,6 @@ ONLY when ~/.config/lsd/config.yaml contains:
     theme: custom
 
 coat writes that file when lsd has none of its own.
-"##;
-
-    pub const DWL: &str = r##"
-Writes ~/.config/dwl/colors (root, border, focus, urgent as RRGGBBAA) and
-sends SIGUSR1 to dwl, which recolours borders and the background in place.
-
-Needs dwl built with the coat patch (loadcolors/reloadcolors in dwl.c).
-Stock dwl does not handle SIGUSR1 and exits on it: do not enable this
-module for an unpatched dwl.
-"##;
-
-    pub const NIRI: &str = r##"
-Writes ~/.config/niri/coat.kdl: focus ring, border, shadow, tab indicator,
-insert hint, overview backdrop and recent-windows highlight colours, and a
-window-rule outlining the screen-shared window in base08. Adds
-
-  include optional=true "~/.config/niri/coat.kdl"
-
-to the top of config.kdl on first apply. Sections merge across includes,
-so config.kdl keeps widths and on/off, and any colour it sets after the
-include wins. niri live-reloads included files; nothing to restart.
 "##;
 
     pub const MANGO: &str = r##"
@@ -2165,30 +1631,9 @@ Live: running Qt apps change scheme a few seconds after `coat set`.
 Apps started before the first apply need one restart.
 "##;
 
-    pub const QUTEBROWSER: &str = r##"
-Writes ~/.config/qutebrowser/coat-theme.py (colours + font) and
-adds
-
-  config.source('coat-theme.py')
-
-to the top of config.py on first apply. A running qutebrowser is
-reloaded with :config-source; anything set later in config.py or
-autoconfig.yml still wins.
-
-preferred_color_scheme (what sites see) may need a restart.
-"##;
-
     pub const SATTY: &str = r##"
 ~/.config/satty/config.toml is written whole.
 The annotation palette becomes the scheme's accent wheel.
-"##;
-
-    pub const SWAYLOCK: &str = r##"
-Writes ~/.config/swaylock/coat-theme.conf as key=value lines; your
-swaylock config is never touched. Pass them as flags, which swaylock
-reads after its config so they win:
-
-  swaylock $(grep -v '^#' ~/.config/swaylock/coat-theme.conf | sed 's/^/--/')
 "##;
 
     pub const TTY: &str = r##"
@@ -2241,43 +1686,6 @@ If it doesn't appear, reload VSCode:
   Ctrl+Shift+P → Reload Window
 "##;
 
-    pub const YAPFAST: &str = r##"
-Writes a theme package to ~/.config/yapfast/coat/ and installs it with
-`yapfast theme install`. Choose it once:
-
-  Settings → Themes → coat → Apply
-
-Fonts go in the package too (a theme can only name fonts it carries):
-font.sansserif, its bold for headings and names, and font.monospace for
-code, found with fc-match and copied into fonts/. Body text takes
-font.sizes.desktop, code font.sizes.terminal. A family set to "" or not
-found as a .ttf/.otf of at most 4 MiB keeps Yapfast's own font.
-
-Later applies reinstall it under the same id, so it stays chosen; the new
-colours show the next time Yapfast starts.
-
-For them to show at once, start Yapfast watching the folder:
-
-  Exec=yapfast --theme-dev /home/YOU/.config/yapfast/coat --open-link %u
-
-in a copy of io.github.yapfast.Yapfast.desktop in ~/.local/share/applications
-(Exec expands neither ~ nor $HOME, so spell the path out). Only the start
-that launches Yapfast reads the flag; one while it runs just raises the
-window. Ctrl+Shift+T turns it off for that run.
-
-`coat remove yapfast` deletes the folder but leaves the installed copy:
-remove that in Settings → Themes.
-"##;
-
-    pub const XRESOURCES: &str = r##"
-Writes ~/.Xresources.coat and adds an #include for it to
-~/.Xresources on first apply, so your own DPI, cursor and per-app
-settings there are preserved. Then merges automatically.
-
-To make permanent, add to ~/.xinitrc or ~/.xprofile:
-  xrdb -merge ~/.Xresources
-"##;
-
     pub const ZATHURA: &str = r##"
 Writes ~/.config/zathura/coat-theme (colours + font) and adds
   include coat-theme
@@ -2287,24 +1695,6 @@ behaviour settings stay yours.
 Open documents recolour in place over D-Bus.
 "##;
 
-    pub const ZED: &str = r##"
-Writes ~/.config/zed/themes/coat.json, a theme family named "coat".
-Select it in ~/.config/zed/settings.json:
-
-  "theme": { "mode": "system", "light": "coat", "dark": "coat" }
-
-Zed watches its themes directory, so a running instance recolours on
-apply. opacity.applications under 1.0 switches the window to "blurred"
-and gives the backgrounds that alpha.
-
-A theme cannot set fonts, so coat merges them into settings.json:
-buffer_font_family and terminal.font_family from font.monospace,
-ui_font_family from font.sansserif, buffer_font_size and
-terminal.font_size from font.sizes.terminal, ui_font_size from
-font.sizes.desktop (points converted to Zed's pixels). Other settings
-are kept; comments in settings.json are lost the first time coat
-rewrites it.
-"##;
 }
 
 #[cfg(test)]
@@ -2353,14 +1743,7 @@ mod tests {
         for base24 in [false, true] {
             for variant in ["dark", "light"] {
                 for full in [false, true] {
-                    let mut ctx = build_context(&scheme(base24, variant), &config(full));
-                    // What plan_yapfast adds: bundled fonts, or none found.
-                    for face in ["sans", "sans_bold", "mono"] {
-                        let rel = if full { format!("fonts/{face}.ttf") } else { String::new() };
-                        ctx.insert(format!("yapfast_font_{face}"), &rel);
-                    }
-                    ctx.insert("yapfast_body_size", &13.33);
-                    ctx.insert("yapfast_code_size", &16);
+                    let ctx = build_context(&scheme(base24, variant), &config(full));
                     for (name, _) in TEMPLATES {
                         let out = tera.render(name, &ctx).unwrap_or_else(|e| {
                             panic!("{} (base24={} {} full={}): {:?}", name, base24, variant, full, e)
@@ -2389,12 +1772,6 @@ mod tests {
         assert!(render("btop", &clear).contains("theme[main_bg]=\"\""));
         assert!(render("zathura", &clear).contains(",0.85)\" # base00"));
         assert!(!render("zathura", &opaque).contains("rgba("));
-        let qb = render("qutebrowser", &clear);
-        assert!(qb.contains("c.window.transparent = True"));
-        assert!(qb.contains(&format!("c.colors.tabs.bar.bg = '#D9{}'", s.base00)));
-        let qb = render("qutebrowser", &opaque);
-        assert!(!qb.contains("transparent = True"));
-        assert!(qb.contains(&format!("c.colors.tabs.bar.bg = '#{}'", s.base00)));
         assert!(render("conky", &clear).contains("argb    = 255,"));
         assert!(render("rainmeter", &clear).contains("Alpha=255"));
     }

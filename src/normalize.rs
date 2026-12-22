@@ -360,78 +360,6 @@ fn enforce_contrast(fg: &str, bg: &str, floor: f64) -> String {
     best
 }
 
-/// `fg` lifted until it clears `floor` against every one of `bgs`: for a
-/// colour an app draws on several surfaces and checks against each. A scheme's
-/// surfaces sit on one side of its text, so lifting for one never undoes
-/// another; the rounds are only for the lift against a later one moving it
-/// past an earlier one's floor too.
-pub fn readable(fg: &str, bgs: &[String], floor: f64) -> String {
-    let mut out = fg.to_string();
-    for _ in 0..3 {
-        for bg in bgs {
-            out = enforce_contrast(&out, bg, floor);
-        }
-    }
-    // Lifting keeps the colour's hue and only walks one way, so it can run out
-    // of room: base00 lifted toward white on a mid-tone accent tops out near
-    // 3:1, while black on that same accent would clear the floor. When the
-    // lift falls short, take whichever of it, black or white reads best on
-    // its worst surface; the scheme's colour only loses to plain ink when the
-    // ink actually does better.
-    let worst = |c: &str| {
-        bgs.iter()
-            .map(|bg| contrast_ratio(c, bg))
-            .fold(f64::INFINITY, f64::min)
-    };
-    if worst(&out) >= floor {
-        return out;
-    }
-    let mut best = out;
-    for ink in ["000000", "FFFFFF"] {
-        if worst(ink) > worst(&best) {
-            best = ink.to_string();
-        }
-    }
-    best
-}
-
-/// `bg`, kept as the scheme has it when some text colour can read at `floor`
-/// on both it and `page`, otherwise blended toward `page` until one can.
-///
-/// Some imported schemes fill base01..base03 with terminal colours rather
-/// than a neutral ramp (Tango's base01 is its green, Terminal Basic's is black
-/// under a white page). No single text colour reads on both such a surface
-/// and the page, so an app that checks every pair refuses the theme however
-/// the text is lifted. Pulling only the offending surface toward the page
-/// keeps the rest of the scheme untouched and gives back the page itself at
-/// worst, which every text colour already has to read on.
-pub fn surface(bg: &str, page: &str, text: &str, floor: f64) -> String {
-    let (Some(b), Some(p)) = (hex_to_rgb(bg), hex_to_rgb(page)) else {
-        return bg.to_string();
-    };
-    let lum = |c: &str| hex_to_rgb(c).map_or(0.0, |(r, g, b)| relative_luminance(r, g, b));
-    // The ink has to sit on the same side of both. A mid grey clears 4.5:1 on
-    // black and on white alike, but text lifted for the page's other
-    // surfaces leaves that narrow middle, so it is no host to count on.
-    let hosts = |s: &str| {
-        let pair = [page.to_string(), s.to_string()];
-        let ink = readable(text, &pair, floor);
-        pair.iter().all(|c| contrast_ratio(&ink, c) >= floor)
-            && (lum(&ink) > lum(page)) == (lum(&ink) > lum(s))
-    };
-    if hosts(bg) {
-        return bg.to_string();
-    }
-    for step in 1..10 {
-        let t = step as f64 / 10.0;
-        let cand = rgb_to_hex(lerp(b.0, p.0, t), lerp(b.1, p.1, t), lerp(b.2, p.2, t));
-        if hosts(&cand) {
-            return cand;
-        }
-    }
-    page.trim_start_matches('#').to_string()
-}
-
 /// Apply the configured normalization to a freshly loaded scheme, in place.
 /// No-op unless `normalize.enabled` is set.
 pub fn apply(s: &mut Scheme) {
@@ -628,33 +556,6 @@ mod tests {
     #[test]
     fn contrast_floor_leaves_compliant_pairs_alone() {
         assert_eq!(enforce_contrast("FFFFFF", "000000", 7.0), "FFFFFF");
-    }
-
-    #[test]
-    fn readable_falls_back_to_ink_when_lifting_runs_out() {
-        // One Light's base00 on its blue accent: even pure white only reaches
-        // about 4:1 there, but black clears 4.5:1.
-        let accent = vec!["4078F2".to_string()];
-        let out = readable("FAFAFA", &accent, 4.5);
-        assert_eq!(out, "000000", "got {out} at {}", contrast_ratio(&out, "4078F2"));
-    }
-
-    #[test]
-    fn surface_pulls_an_unreadable_surface_toward_the_page() {
-        // Terminal Basic: a black base01 under a white page. Nothing reads at
-        // 4.5:1 on both, so base01 has to move; a grey that does is kept.
-        let out = surface("000000", "FFFFFF", "A8A8A8", 4.5);
-        assert_ne!(out, "000000");
-        let ink = readable("A8A8A8", &["FFFFFF".to_string(), out.clone()], 4.5);
-        assert!(contrast_ratio(&ink, &out) >= 4.5, "{ink} on {out}");
-        assert!(contrast_ratio(&ink, "FFFFFF") >= 4.5, "{ink} on page");
-        assert_eq!(surface("F0F0F0", "FFFFFF", "333333", 4.5), "F0F0F0");
-    }
-
-    #[test]
-    fn readable_keeps_a_colour_that_already_reads() {
-        let bgs = vec!["1D2021".to_string(), "282828".to_string()];
-        assert_eq!(readable("EBDBB2", &bgs, 4.5), "EBDBB2");
     }
 
     #[test]

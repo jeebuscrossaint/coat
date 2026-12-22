@@ -1,10 +1,10 @@
 # coat — color scheme configurator
 
-A Rust CLI that applies Base16/Base24 color schemes across 25 Linux applications — and themes Windows system colors — from a single config file.
+A Rust CLI that applies Base16/Base24 color schemes across 23 Linux applications — and themes Windows system colors — from a single config file.
 
 ## Features
 
-- **25 application modules** — terminals, the Linux console, editors, compositors, bars, launchers, and more
+- **24 application modules** — terminals, the Linux console, editors, compositors, bars, launchers, and more
 - **Windows support** — accent color, dark/light mode, Windows Terminal, and VSCode via `coat set`
 - **Base16 & Base24** — compatible with the full [tinted-theming](https://github.com/tinted-theming/home) ecosystem (~700 schemes)
 - **Scheme browser** — search and preview with live RGB color swatches in the terminal
@@ -188,8 +188,8 @@ enabled:
   - fish
   - kitty
   - mango
-  - fuzzel
-  - dunst
+  - tofi
+  - mako
   - gtk
   - vesktop
 
@@ -252,14 +252,13 @@ across a theme change.
 | Terminal | kitty, tty (the Linux console) |
 | Shell | fish |
 | Editors | micro, vscode |
-| Compositor | mango, hyprland |
-| Screen locker | swaylock |
-| Launcher | fuzzel |
-| Notifications | dunst, mako |
-| System | gtk, qt, xresources |
-| Utilities | bat, btop, lsd, fastfetch, zathura, imv, mpv, satty, conky |
-| Browser | qutebrowser |
-| Other | vesktop, yapfast, colors (the scheme as JSON) |
+| Compositor | mango |
+| Screen locker | hyprlock |
+| Launcher | tofi |
+| Notifications | mako |
+| System | gtk, qt |
+| Utilities | bat, btop, lsd, zathura, imv, mpv, satty, slurp, strata, conky, rainmeter (Windows) |
+| Other | vesktop, colors (the scheme as JSON) |
 
 See [USAGE.md](USAGE.md) for per-application activation steps, or run `coat docs <app>`.
 

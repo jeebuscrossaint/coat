@@ -35,10 +35,10 @@ enabled:
   - kitty
   - mango
   - vscode
-  - fuzzel
-  - dunst
+  - tofi
+  - mako
   - gtk
-  - swaylock
+  - hyprlock
   - vesktop
   - bat
   - btop
@@ -50,15 +50,15 @@ font:
   serif:     "Ubuntu Serif"
   emoji:     "Noto Color Emoji"
   sizes:
-    terminal: 12   # kitty, imv, xresources
+    terminal: 12   # kitty, imv
     desktop:  10   # gtk, qt, zathura
-    popups:   10   # fuzzel, dunst
+    popups:   10   # tofi, mako
 
 opacity:
   terminal:     0.95   # kitty; btop and micro drop their own background under it
-  applications: 1.0    # vesktop, qutebrowser, zathura
+  applications: 1.0    # vesktop, zathura
   desktop:      1.0    # conky (c.argb, see `coat docs conky`)
-  popups:       0.95   # dunst, fuzzel backgrounds
+  popups:       0.95   # mako, tofi backgrounds
 
 # Repaint scheme slots, whatever scheme is loaded. A value is "#RRGGBB" or
 # another slot's name (read from the scheme as loaded, so two slots can swap).
@@ -117,11 +117,11 @@ warning: overrides.vscode.opacity.applications: vscode has nothing that takes it
 Colours and fonts, and nothing else. Two mechanisms:
 
 - **Fragment + include** — where the app supports one. coat owns a separate file
-  (`coat-theme`, `themes/coat.theme`, `dunstrc.d/50-coat.conf`) and adds a single
+  (`coat-theme`, `coat-theme.css`) and adds a single
   include line to your config on first apply. Everything else in your config is
   untouched because coat never opens it again.
 - **A file of its own** — where the app has no include mechanism. coat writes a
-  file only it owns (a btop theme, a bat theme, swaylock's colour flags) and your
+  file only it owns (a btop theme, a bat theme) and your
   config is never opened at all.
 
 VS Code is the exception: coat merges `workbench.colorCustomizations` (and the
@@ -144,21 +144,6 @@ fish_config theme choose coat
 ### vscode
 
 Merges colors directly into `~/.config/Code/User/settings.json` (Linux) or `%APPDATA%\Code\User\settings.json` (Windows) via `workbench.colorCustomizations` and `editor.tokenColorCustomizations`. No extension install needed — changes take effect immediately.
-
-### dunst
-
-Writes the drop-in `~/.config/dunst/dunstrc.d/50-coat.conf` (colors + font) and
-runs `dunstctl reload`. Your `dunstrc` — geometry, timeouts, icons, mouse
-actions, `dmenu`/`browser` — is left alone.
-
-Drop-ins are applied after the base config in lexical order, last winning, so
-coat overrides colors in your `dunstrc` and you can override coat with a
-later-sorting drop-in such as `99-mine.conf`.
-
-> **Note:** dunst only reads the `dunstrc.d` next to the *first* `dunstrc` it
-> finds. If you have no `~/.config/dunst/dunstrc`, coat creates one (seeded from
-> `/etc/dunst/dunstrc`) — otherwise the base config would resolve to `/etc` and
-> the drop-in would never be read.
 
 ### mako
 
@@ -186,12 +171,6 @@ qt6ct as the platform theme, Fusion as the style. Needs `qt6ct` installed.
 qt5ct gets the same when it is installed. Running Qt apps change scheme live, a
 few seconds after `coat set`. Apps started before the first apply need one
 restart; coat restarts the screen-share portal itself.
-
-### xresources
-
-Writes `~/.Xresources.coat` and adds an `#include` for it to `~/.Xresources` on
-first apply, then runs `xrdb -merge ~/.Xresources`. Your own DPI, cursor and
-per-app settings in `~/.Xresources` are preserved.
 
 ### colors
 
@@ -260,13 +239,6 @@ In btop: `Esc` → Options → Color theme → **coat**
 Writes `~/.config/zathura/coat-theme` (colors + font) and adds `include
 coat-theme` to your `zathurarc` on first apply. Restart zathura to apply.
 
-### qutebrowser
-
-Writes `~/.config/qutebrowser/coat-theme.py` (colors + font) and adds
-`config.source('coat-theme.py')` to the top of `config.py` on first apply
-(creating it with `config.load_autoconfig()` if missing). A running qutebrowser
-reloads via `:config-source` automatically.
-
 ### vesktop
 
 Writes a CSS theme to whichever of these directories exists:
@@ -274,33 +246,6 @@ Writes a CSS theme to whichever of these directories exists:
 - `~/.config/Vencord/themes/coat.theme.css`
 
 In Vesktop/Vencord settings → Themes → enable **coat**.
-
-### yapfast
-
-Writes a theme package to `~/.config/yapfast/coat/theme.json` and installs it
-with `yapfast theme install`. In Yapfast: Settings → Themes → **coat** → Apply,
-once.
-
-A theme has to carry its fonts, so coat copies them into the package's
-`fonts/`, found with `fc-match`: `font.sansserif` (its bold for headings and
-names) for the interface, `font.monospace` for code. Sizes come from
-`font.sizes.desktop` (body) and `font.sizes.terminal` (code), points turned
-into Yapfast's pixels. A family set to `""`, one fontconfig doesn't have, or
-one that isn't a `.ttf`/`.otf` of at most 4 MiB leaves that text in Yapfast's
-own font.
-
-Later applies reinstall it under the same id, so it stays chosen; the new
-colours show the next time Yapfast starts. To see them at once, start Yapfast
-with `--theme-dev ~/.config/yapfast/coat` (before any `--open-link`): it shows
-the folder over the chosen theme and again each time coat saves it. Only the
-start that launches Yapfast reads the flag, so put it in the `Exec` line of a
-copy of `io.github.yapfast.Yapfast.desktop` in `~/.local/share/applications`
-(with the path spelled out: `Exec` expands neither `~` nor `$HOME`) rather
-than running it while Yapfast is open. Ctrl+Shift+T turns
-it off for that run. Yapfast refuses a theme whose text
-reads under 4.5:1 on any surface, so coat lifts text colours that would miss
-that and leaves the rest as the scheme has them. `coat remove yapfast` deletes
-the folder but leaves the installed copy: remove that in Settings → Themes.
 
 ---
 
